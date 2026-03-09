@@ -1,70 +1,28 @@
-# Informe de Prototipatge – Repte Circuit de Barcelona-Catalunya: MyCircuit Live
+# MyCircuit Live - Repte MTPropolis FP Lab
 
-**MyCircuit Live** és un mòdul interactiu dissenyat per integrar-se dins l'aplicació oficial del Circuit de Barcelona-Catalunya. Aquest repositori conté el prototip d'alta fidelitat i l'arquitectura del panell d'administració desenvolupats per resoldre l'orientació i gestió de fluxos durant els grans esdeveniments.
+Este repositorio contiene el código fuente de **MyCircuit Live**, un módulo interactivo desarrollado como propuesta de solución para el reto planteado por el **Circuit de Barcelona-Catalunya** dentro del marco del **MTPropolis FP Lab**.
 
----
+## 🏎️ El Reto: Movilidad y Desorientación en Grandes Eventos
+El Circuit de Barcelona-Catalunya acoge a cientos de miles de aficionados durante los fines de semana de Gran Premio. En estos picos de máxima afluencia, la movilidad interna se convierte en un desafío: los asistentes a menudo se desorientan al buscar su asiento, olvidan dónde han aparcado el coche o se encuentran con cuellos de botella y colas interminables en los servicios.
 
-## 1. Resum executiu
-En aquesta fase hem passat de les idees al disseny real: presentem el prototip de **MyCircuit Live**. No hem volgut crear una aplicació des de zero que ningú es descarregaria, sinó una funcionalitat extra per a l'app que el Circuit ja té. L'objectiu és que la tecnologia ajudi de veritat a les persones, resolent els seus problemes de mobilitat d'una forma visual i senzilla.
+El reto consistía en transformar el recinto en un entorno inteligente, facilitando la fluidez de los espectadores sin requerir grandes inversiones en obras civiles ni obligar a los usuarios a descargar aplicaciones de terceros desconocidas.
 
-El nostre prototip es basa en tres solucions clau: navegació amb Realitat Augmentada, rutes interactives dins del Circuit i el sistema "Back to car". Amb MyCircuit Live, demostrem que, amb una bona base i sensors intel·ligents, moure's pel Circuit pot ser tan fàcil com seguir unes fletxes al mòbil.
+## 💡 Nuestra Solución: Fricción Cero y Navegación Inteligente
+En lugar de crear una aplicación independiente desde cero, concebimos **MyCircuit Live** como un módulo *plug-and-play* diseñado para integrarse nativamente dentro de la **App Oficial del Circuit** ya existente. De esta forma, garantizamos una adopción inmediata al ubicar nuestra solución en la plataforma que los fans ya utilizan para gestionar sus entradas.
 
-## 2. Context del repte
-El Circuit de Barcelona-Catalunya és un lloc increïble, però quan hi ha milers de persones, moure's pot ser un caos. Hem detectat que la gent es posa nerviosa per tres motius clau: no sap on ha aparcat, no sap trobar el seu seient i pateix cues interminables.
+La solución se apoya en una arquitectura de dos vías que conecta al fan con la organización en tiempo real:
 
-El repte és transformar el Circuit en un espai intel·ligent dins el mòbil: un assistent que t'avisi de quins camins estan lliures o on és el teu cotxe.
+### 1. La Experiencia del Fan (Frontend en React)
+Una interfaz accesible, fluida y diseñada con alto contraste para su uso bajo la luz del sol:
+- **Navegación Interactiva (Live Map):** Un motor cartográfico 3D que sitúa al usuario en el mapa y le permite interactuar con los Puntos de Interés (Tribunas, WC, Food Trucks, Parkings).
+- **Rutas Peatonales Accesibles:** Algoritmos de <i>routing</i> interno que guían al usuario paso a paso desde su ubicación hasta su destino, con opciones de rutas sin barreras arquitectónicas para personas con movilidad reducida.
+- **Botón SOS Geolocalizado:** Durante una emergencia médica o altercado, el usuario puede enviar una señal de socorro con un solo toque que transmite sus coordenadas GPS exactas directamente a seguridad.
 
-## 3. Solució proposada
-La nostra proposta es centra en l'ús de tecnologia accessible sense complicar la infraestructura actual. Hem dissenyat un ecosistema basat en una IA Predictiva que connecta el fan amb l'organització en temps real. Aquesta decisió de "fricció zero" (integrar-se a l'app existent) assegura una taxa d'adopció gairebé immediata.
-
-### 3.1. Característiques principals i funcionament
-
-**L’App per als consumidors:**
-- **Navegació AR:** Fletxes 3D sobre el terreny real a través de la càmera.
-- **Assistent IA:** Ajuda amb navegació per xat o per veu, ideal per a persones amb discapacitats.
-- **Rutes d'Accessibilitat Dinàmica:** Filtra camins sense escales ni barreres.
-- **Botó SOS Geolocalitzat:** Envia la ubicació exacta a la central de seguretat immediatament.
-
-**El Panell de Control de l’Staff:**
-- **Mapes de Calor:** Visualització en viu dels fluxos de gent (mitjançant dades anònimes de posició).
-- **Gestió de POIs i Alertes:** Gestió dinàmica de punts d'interès i enviament de notificacions massives.
-- **Centre de Resposta SOS:** Pantalla crítica per rebre alertes mèdiques amb coordenades GPS en temps real.
-
-### 3.2. Viabilitat i Diferenciació
-El mòdul presenta una alta viabilitat econòmica en aprofitar el backend existent del Circuit (login, pagaments, entrades). Planteja un pragmatisme tecnològic: millorar un producte digital vist i usat en comptes d'obligar als fans a descarregar plataformes noves.
+### 2. El Centro de Mando Operacional (Backend PHP/MySQL)
+Un panel de control web ultraligero diseñado para que el *Staff* del circuito gestione el evento en vivo:
+- **Smart POI Management:** El personal puede abrir, cerrar o reubicar marcadores (ej. una puerta de acceso) y el mapa de los miles de usuarios se actualizará en tiempo real sin necesidad de recargar la app.
+- **Centro de Respuesta SOS:** Las peticiones de emergencia de los usuarios aparecen como alertas rojas geolocalizadas, permitiendo enviar asistencia médica al milímetro exacto de la grada en un tiempo récord.
 
 ---
 
-## 4. Procés de disseny i iteració
-Hem seguit una metodologia àgil:
-1. **Wireframe:** Esquematització ràpida per evitar confusions abans d'aplicar disseny.
-2. **Disseny (Figma):** Auditoria de la UI actual de l'app de tickets del Circuit. Extracció de paleta de colors (mode fosc + accents vermells corporatius) i tipografia per construir wireframes de gran llegibilitat extrema sota el sol.
-3. **Desenvolupament i Arquitectura:** Programació sota el concepte de Micro-frontend per ser injectat a l'app actual via API. Validació de l'ús de dades GPS i estalvi de bateria (execució "On-Demand" només quan l'usuari interacciona).
-
----
-
-## 5. Prototip Final i Arquitectura de Codi
-Aquest repositori plasma l'etapa final del repte, contenint l'arquitectura completa desarrollada com a Prova de Concepte (PoC):
-
-### Frontend (React App - El Mòdul de l'Usuari)
-- **LiveMap.jsx:** Motor cartogràfic sobre `maplibre-gl` amb rutes OSRM.
-- Interfície recreada amb precisió Pixel-Perfect basant-se en l'App nativa.
-
-### Backend (Staff Dashboard - PHP/MySQL)
-- **admin/index.php:** El tauler de control horitzontal pràctic, dissenyat net i funcional perquè l'Staff prengui decisions en segons (CRUD de marcadors, vista SOS).
-- **api/pois.php & sos.php:** Els triggers que generen la comunicació instantània entre el mòbil del fan i la pantalla de seguretat.
-
----
-
-## 6. Enllaços al Prototip de Producció
-
-L'aplicació ha estat desplegada i es pot provar actualment des de qualsevol dispositiu:
-
-* 📱 **Web PROTOTIP FINAL (App Usuaris):** [http://mycircuitlive.ct.ws](http://mycircuitlive.ct.ws)
-* 🛡️ **Web Admin Mode (Tauler Staff):** [http://mycircuitlive.ct.ws/admin](http://mycircuitlive.ct.ws/admin) *(User: admin | Pass: admin123)*
-
-**Recursos de Disseny:**
-* 📐 **Prototip FIGMA:** *(Afegir enllaç aquí)*
-* ⚙️ **Prototip Admin Mode FIGMA:** *(Afegir enllaç aquí)*
-
-*(Nota: Aquest repositori conté propietat intel·lectual i infraestructura prototipada exclusivament per al Circuit de Barcelona-Catalunya).*
+> Un proyecto que demuestra cómo aprovechar la infraestructura móvil existente para elevar la experiencia del aficionado al nivel de la Fórmula 1.
