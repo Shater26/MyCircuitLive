@@ -1,0 +1,62 @@
+const ftp = require("basic-ftp");
+const { execSync } = require('child_process');
+const path = require('path');
+
+async function deployFullApp() {
+    console.log("🛠️  Iniciando proceso de Despliegue Total (Frontend + Backend)...");
+    
+    // 1. Compilar el Frontend de React
+    console.log("📦 1/3 Compilando React para producción (Building)...");
+    try {
+        execSync('npm run build', { stdio: 'inherit' });
+    } catch (error) {
+        console.error("❌ Error compilando el frontend. Abortando subida.", error);
+        return;
+    }
+
+    const client = new ftp.Client();
+    client.ftp.verbose = false; // Cambiar a true si necesitas ver el log detallado del FTP
+    
+    try {
+        console.log("🌐 2/3 Conectando al servidor FTP de InfinityFree...");
+        await client.access({
+           host: "ftpupload.net",
+            user: "if0_41247547",
+            password: "oehnlcZSZlfjWQv",
+            secure: false
+        });
+        
+        console.log("✅ Conectado exitosamente.");
+        await client.cd("htdocs");
+        
+        // 3. Subir Backend
+        console.log("📁 3/3 Sincronizando archivos al servidor...");
+        console.log("   ➤ Subiendo /api/...");
+        await client.uploadFromDir(path.join(__dirname, "backend", "api"), "api");
+        
+        console.log("   ➤ Subiendo /admin/...");
+        await client.uploadFromDir(path.join(__dirname, "backend", "admin"), "admin");
+        
+        console.log("   ➤ Subiendo Frontend React (carpeta dist/)...");
+        // Sincronizamos para no borrar /api y /admin que ya están arriba
+        await client.uploadFromDir(path.join(__dirname, "dist"), ".");
+        
+        // Push commit to Github as well
+        console.log("   ➤ Subiendo últimos cambios de código a GitHub...");
+        try {
+            execSync('git add . && git commit -m "chore: Local bulk build & deploy update" && git push origin main', { stdio: 'inherit' });
+            console.log("✅  GitHub sincronizado correctamente.");
+        } catch(e) {
+            console.log("⚠️  Aviso: No había cambios nuevos en el código para subir a GitHub o falló el push.");
+        }
+        
+        console.log("\n🚀 ¡DESPLIEGUE FINALIZADO CON ÉXITO! 🚀");
+        console.log("👉 La App web principal y el Panel de Control están 100% actualizados en mycircuitlive.ct.ws");
+
+    } catch(err) {
+        console.error("❌ Error de FTP:", err);
+    }
+    client.close();
+}
+
+deployFullApp();
