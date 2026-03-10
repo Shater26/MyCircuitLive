@@ -1,13 +1,13 @@
-# MyCircuit Live - Repte MTPropolis FP Lab
+# MyCircuit Live - Repte Metròpolis FP Lab
 
 Este repositorio contiene el código fuente de **MyCircuit Live**, un módulo interactivo desarrollado como propuesta de solución para el reto planteado por el **Circuit de Barcelona-Catalunya** dentro del marco del **MTPropolis FP Lab**.
 
-## 🏎️ El Reto: Movilidad y Desorientación en Grandes Eventos
+## El Reto: Movilidad y Desorientación en Grandes Eventos
 El Circuit de Barcelona-Catalunya acoge a cientos de miles de aficionados durante los fines de semana de Gran Premio. En estos picos de máxima afluencia, la movilidad interna se convierte en un desafío: los asistentes a menudo se desorientan al buscar su asiento, olvidan dónde han aparcado el coche o se encuentran con cuellos de botella y colas interminables en los servicios.
 
 El reto consistía en transformar el recinto en un entorno inteligente, facilitando la fluidez de los espectadores sin requerir grandes inversiones en obras civiles ni obligar a los usuarios a descargar aplicaciones de terceros desconocidas.
 
-## 💡 Nuestra Solución: Fricción Cero y Navegación Inteligente
+## Nuestra Solución: Fricción Cero y Navegación Inteligente
 En lugar de crear una aplicación independiente desde cero, concebimos **MyCircuit Live** como un módulo *plug-and-play* diseñado para integrarse nativamente dentro de la **App Oficial del Circuit** ya existente. De esta forma, garantizamos una adopción inmediata al ubicar nuestra solución en la plataforma que los fans ya utilizan para gestionar sus entradas.
 
 La solución se apoya en una arquitectura de dos vías que conecta al fan con la organización en tiempo real:
