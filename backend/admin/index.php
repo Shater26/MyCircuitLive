@@ -242,32 +242,45 @@ $tab = $_GET['tab'] ?? 'overview';
     <div class="flex-1 flex flex-col min-w-0 bg-[#151521] relative">
         
         <!-- TOPBAR -->
-        <header class="h-16 bg-dark-panel/80 backdrop-blur-md border-b border-dark-border flex items-center justify-between px-6 flex-shrink-0 z-10">
-            <div class="flex items-center">
+        <header class="h-16 bg-dark-panel/90 backdrop-blur-md border-b border-dark-border flex items-center justify-between px-6 flex-shrink-0 z-10 w-full">
+            <div class="flex items-center flex-1">
                 <!-- Mobile menu button (hidden on lg) -->
                 <button class="lg:hidden mr-4 text-dark-text hover:text-white"><i class="fas fa-bars"></i></button>
                 
-                <span class="bg-dark-danger/10 border border-dark-danger/20 text-dark-danger text-[10px] font-bold px-2 py-1 rounded tracking-wider flex items-center">
-                    <span class="w-1.5 h-1.5 bg-dark-danger rounded-full mr-1.5 animate-pulse"></span>
-                    LIVE EVENT PANEL
+                <div class="relative w-64 mr-6">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-dark-text/50 text-xs"></i>
+                    <input type="text" placeholder="Buscar telemetría o unidades..." class="bg-dark-bg/60 border border-dark-border text-xs text-white px-3 py-1.5 pl-8 rounded-md outline-none focus:border-dark-danger w-full placeholder-dark-text/50">
+                </div>
+                
+                <span class="bg-red-500/10 text-red-500 text-[9px] font-bold px-2 py-0.5 rounded tracking-widest flex items-center shadow-[0_0_10px_rgba(239,68,68,0.2)] whitespace-nowrap">
+                    <span class="w-1.5 h-1.5 bg-red-500 rounded-full mr-1.5 animate-pulse"></span>
+                    LIVE
                 </span>
-                <span class="hidden md:block ml-4 text-xs font-bold tracking-widest text-[#a1a5b7]">BORN TO BE BCN - GP MONTMELÓ</span>
+                
+                <span class="hidden xl:block mx-auto text-xs font-bold tracking-widest text-white uppercase truncate px-4">
+                    F1 GRAND PREMIO DE CATALUNYA | DÍA 3 - CARRERA
+                </span>
             </div>
             
-            <!-- Global Stats -->
-            <div class="flex items-center space-x-6 text-xs font-bold tracking-wide">
-                <div class="hidden sm:flex items-center">
-                    <div class="w-6 h-6 rounded-md bg-blue-500/10 flex items-center justify-center mr-2"><i class="fas fa-users text-blue-500 text-[10px]"></i></div>
-                    <span class="text-white">102,492</span> <span class="text-dark-text font-medium ml-1">ATTENDING</span>
+            <div class="flex items-center space-x-4 md:space-x-6">
+                <!-- Clock -->
+                <div class="hidden sm:flex items-center text-lg font-mono font-bold text-white tracking-widest bg-dark-bg/50 px-3 py-1 rounded-md border border-dark-border">
+                    <span class="text-white">14 <span class="text-dark-danger mx-0.5 animate-pulse">:</span> 30 <span class="text-dark-text mx-0.5">:</span> <span class="text-dark-text">45</span></span>
                 </div>
-                <div class="hidden md:flex items-center">
-                    <div class="w-6 h-6 rounded-md bg-yellow-500/10 flex items-center justify-center mr-2"><i class="fas fa-sun text-yellow-500 text-[10px]"></i></div>
-                    <span class="text-white">26°C</span> <span class="text-dark-text font-medium ml-1">DRY TARMAC</span>
+                
+                <!-- System status -->
+                <div class="hidden md:flex items-center bg-dark-bg/40 border border-dark-border px-3 py-1.5 rounded-md">
+                    <span class="text-[9px] text-dark-text font-bold uppercase mr-2 text-right leading-tight">Estado<br>General</span>
+                    <span class="text-[10px] text-green-500 font-bold tracking-widest flex items-center">
+                        NORMAL <span class="w-2 h-2 rounded-full bg-green-500 ml-2 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></span>
+                    </span>
                 </div>
-                <div class="flex items-center bg-green-500/10 px-3 py-1.5 rounded-lg border border-green-500/20">
-                    <span class="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
-                    <span class="text-green-500">TRACK CLEAR</span>
-                </div>
+                
+                <!-- Notifications -->
+                <button class="relative text-dark-text hover:text-white transition group">
+                    <i class="far fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-dark-danger border-2 border-dark-panel rounded-full group-hover:scale-110 transition-transform"></span>
+                </button>
             </div>
         </header>
 
@@ -276,161 +289,245 @@ $tab = $_GET['tab'] ?? 'overview';
             
             <?php if ($tab === 'overview'): ?>
             <!-- ================= OVERVIEW VIEW ================= -->
-            <div class="flex justify-between items-end mb-6">
-                <div>
-                    <h2 class="text-2xl font-bold text-white tracking-wide">Dashboard Overview</h2>
-                    <p class="text-sm mt-1 text-dark-text">Real-time status of circuit facilities and crowd management.</p>
-                </div>
-                <button class="bg-dark-card hover:bg-[#323248] border border-dark-border text-white px-4 py-2.5 rounded-lg text-xs font-bold tracking-wide transition flex items-center shadow-sm">
-                    <i class="fas fa-cloud-download-alt mr-2 text-dark-text"></i> Export Report
-                </button>
-            </div>
             
-            <!-- Stats Row -->
+            <!-- KPIs Row -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-                <!-- Total POIs -->
-                <div class="bg-dark-panel border border-dark-border rounded-xl p-6 relative overflow-hidden group hover:border-[#474761] transition">
-                    <div class="absolute right-0 top-0 w-24 h-24 bg-blue-500/5 rounded-bl-[100px] pointer-events-none"></div>
-                    <div class="flex justify-between items-start mb-4">
-                        <h3 class="text-[10px] text-dark-text uppercase font-bold tracking-widest">Total Facilities</h3>
-                        <div class="w-8 h-8 rounded-lg bg-dark-bg border border-dark-border flex items-center justify-center"><i class="fas fa-map-marked-alt text-blue-500 text-sm"></i></div>
-                    </div>
-                    <div class="text-4xl font-bold text-white mb-2"><?= count($pois) ?></div>
-                    <div class="text-green-500 text-xs flex items-center font-medium"><i class="fas fa-arrow-up mr-1 text-[10px]"></i> 100% Data Synced</div>
-                </div>
                 
-                <!-- Open Facilities -->
-                <div class="bg-dark-panel border border-dark-border rounded-xl p-6 relative overflow-hidden group hover:border-[#474761] transition">
-                    <div class="absolute right-0 top-0 w-24 h-24 bg-green-500/5 rounded-bl-[100px] pointer-events-none"></div>
-                    <div class="flex justify-between items-start mb-4">
-                        <h3 class="text-[10px] text-dark-text uppercase font-bold tracking-widest">Operating Units</h3>
-                        <div class="w-8 h-8 rounded-lg bg-dark-bg border border-dark-border flex items-center justify-center"><i class="fas fa-door-open text-green-500 text-sm"></i></div>
+                <!-- Aforo Total -->
+                <div class="bg-dark-panel border border-dark-border rounded-xl p-5 relative overflow-hidden flex flex-col justify-between hover:border-[#474761] transition h-32">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-[10px] text-dark-text/80 uppercase font-bold tracking-widest">Aforo Total</h3>
+                        <i class="fas fa-arrow-trend-up text-green-500 text-xs text-opacity-80"></i>
+                    </div>
+                    <div class="flex items-end gap-2 mb-4">
+                        <span class="text-3xl font-bold text-white tracking-tight">142,500</span>
+                        <span class="text-xs font-bold text-green-500 mb-1">-5.2%</span>
+                    </div>
+                    <div class="w-full bg-dark-danger/20 h-0.5 mt-auto relative rounded-full">
+                        <div class="absolute left-0 top-0 h-full bg-dark-danger w-[80%] rounded-full opacity-80"></div>
+                    </div>
+                </div>
+
+                <!-- SOS Activos -->
+                <div class="bg-dark-panel border border-dark-border rounded-xl p-5 relative overflow-hidden flex flex-col justify-between transition h-32 <?= count($pendingAlerts) > 0 ? 'ring-1 ring-dark-danger border-transparent bg-dark-danger/5' : 'hover:border-[#474761]' ?>">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-[10px] text-dark-danger uppercase font-bold tracking-widest">SOS Activos</h3>
+                        <i class="fas fa-exclamation-triangle text-dark-danger text-xs animate-pulse opacity-80"></i>
                     </div>
                     <div class="flex items-end gap-2 mb-2">
-                        <div class="text-4xl font-bold text-white"><?= $openFacilities ?></div>
-                        <div class="text-dark-text font-medium text-sm mb-1">/ <?= count($pois) ?></div>
+                        <span class="text-3xl font-bold <?= count($pendingAlerts) > 0 ? 'text-white' : 'text-dark-text' ?> tracking-tight"><?= count($pendingAlerts) ?></span>
+                        <span class="text-xs font-bold text-dark-danger mb-1">Crítico</span>
                     </div>
-                    <?php $pct = count($pois) > 0 ? round(($openFacilities/count($pois))*100) : 0; ?>
-                    <div class="w-full bg-dark-bg h-1.5 rounded-full mt-2"><div class="bg-green-500 h-1.5 rounded-full" style="width: <?= $pct ?>%"></div></div>
-                </div>
-
-                <!-- Active SOS -->
-                <div class="bg-dark-panel border border-dark-border rounded-xl p-6 relative overflow-hidden group transition <?= count($pendingAlerts) > 0 ? 'ring-1 ring-dark-danger border-transparent' : 'hover:border-[#474761]' ?>">
-                    <div class="absolute right-0 top-0 w-24 h-24 bg-dark-danger/5 rounded-bl-[100px] pointer-events-none"></div>
-                    <div class="flex justify-between items-start mb-4">
-                        <h3 class="text-[10px] text-dark-text uppercase font-bold tracking-widest">Pending Incidents</h3>
-                        <div class="w-8 h-8 rounded-lg bg-dark-bg border border-dark-border flex items-center justify-center"><i class="fas fa-ambulance text-dark-danger text-sm"></i></div>
-                    </div>
-                    <div class="text-4xl font-bold <?= count($pendingAlerts) > 0 ? 'text-dark-danger' : 'text-white' ?> mb-2"><?= count($pendingAlerts) ?></div>
-                    <div class="text-[11px] font-medium <?= count($pendingAlerts) > 0 ? 'text-dark-danger/80' : 'text-dark-text' ?>">
-                        <?= count($pendingAlerts) > 0 ? 'Requires immediate action' : 'All sectors clear' ?>
-                    </div>
+                    <p class="text-[10px] text-dark-text mt-auto leading-tight italic truncate">
+                        <?= count($pendingAlerts) > 0 ? 'Sector 4 y 7 bajo alta presión' : 'Sin alertas activas' ?>
+                    </p>
                 </div>
                 
-                <!-- System Status -->
-                <div class="bg-dark-panel border border-dark-border rounded-xl p-6 relative overflow-hidden flex flex-col justify-between group hover:border-[#474761] transition">
-                    <div>
-                        <h3 class="text-[10px] text-dark-text uppercase font-bold tracking-widest mb-1">System Load</h3>
-                        <div class="flex items-center gap-3 mt-4">
-                            <div class="flex flex-col gap-1 w-full">
-                                <span class="text-[10px] font-bold text-dark-text flex justify-between"><span>API Traffic</span><span class="text-white">45%</span></span>
-                                <div class="w-full bg-dark-bg h-1 rounded-full"><div class="bg-blue-500 h-1 rounded-full w-[45%]"></div></div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-3 mt-4">
-                            <div class="flex flex-col gap-1 w-full">
-                                <span class="text-[10px] font-bold text-dark-text flex justify-between"><span>Database</span><span class="text-white">12%</span></span>
-                                <div class="w-full bg-dark-bg h-1 rounded-full"><div class="bg-purple-500 h-1 rounded-full w-[12%]"></div></div>
-                            </div>
-                        </div>
+                <!-- Tiempo Medio -->
+                <div class="bg-dark-panel border border-dark-border rounded-xl p-5 relative overflow-hidden flex flex-col justify-between hover:border-[#474761] transition h-32">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-[10px] text-dark-text/80 uppercase font-bold tracking-widest">Tiempo Medio de Espera</h3>
+                        <i class="fas fa-clock text-blue-400 text-xs opacity-80"></i>
+                    </div>
+                    <div class="flex items-end gap-2 mb-4">
+                        <span class="text-3xl font-bold text-white tracking-tight">14m</span>
+                        <span class="text-xs font-bold text-green-500 mb-1">-2.1%</span>
+                    </div>
+                    <div class="flex gap-1 h-1.5 rounded-full mt-auto w-full">
+                        <div class="flex-1 bg-green-500/80 rounded-full"></div>
+                        <div class="flex-1 bg-green-500/50 rounded-full"></div>
+                        <div class="flex-1 bg-dark-bg border border-dark-border rounded-full"></div>
+                        <div class="flex-1 bg-dark-bg border border-dark-border rounded-full"></div>
+                    </div>
+                </div>
+
+                <!-- Zonas Colapsadas -->
+                <div class="bg-dark-panel border border-dark-border rounded-xl p-5 relative overflow-hidden flex flex-col justify-between hover:border-[#474761] transition h-32">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-[10px] text-dark-text/80 uppercase font-bold tracking-widest">Zonas Colapsadas</h3>
+                        <i class="fas fa-traffic-light text-orange-400 text-xs opacity-80"></i>
+                    </div>
+                    <div class="flex items-end gap-2 mb-4">
+                        <span class="text-3xl font-bold text-white tracking-tight flex items-baseline gap-2">6 <span class="text-[11px] text-dark-text font-normal tracking-wide">Estable</span></span>
+                    </div>
+                    <div class="mt-auto flex gap-1.5">
+                        <span class="w-6 h-6 rounded-full bg-dark-danger/20 border border-dark-danger/30 text-dark-danger text-[9px] font-bold flex items-center justify-center">Z4</span>
+                        <span class="w-6 h-6 rounded-full bg-orange-500/20 border border-orange-500/30 text-orange-500 text-[9px] font-bold flex items-center justify-center">Z7</span>
+                        <span class="w-6 h-6 rounded-full bg-dark-bg border border-dark-border text-dark-text text-[9px] font-bold flex items-center justify-center">ZC</span>
+                        <span class="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 text-[9px] font-bold flex items-center justify-center">+3</span>
                     </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Data Chart -->
-                <div class="lg:col-span-2 bg-dark-panel border border-dark-border rounded-xl flex flex-col">
-                    <div class="p-5 border-b border-dark-border flex justify-between items-center bg-dark-panel/50 rounded-t-xl">
-                        <div class="flex items-center gap-3">
-                            <div class="w-2 h-6 bg-blue-500 rounded-full"></div>
-                            <h3 class="font-bold text-white text-sm tracking-wide">Facilities Traffic</h3>
-                        </div>
-                        <div class="flex bg-dark-bg p-1 rounded-lg border border-dark-border">
-                            <button class="px-3 py-1 text-[10px] font-bold text-white bg-dark-card rounded shadow-sm">Today</button>
-                            <button class="px-3 py-1 text-[10px] font-bold text-dark-text hover:text-white">Week</button>
-                        </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-6">
+                
+                <!-- Left Column (Actions & Feed) -->
+                <div class="lg:col-span-3 flex flex-col gap-6">
+                    
+                    <!-- Buttons -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <a href="?tab=heatmap&broadcast_alert=1" class="bg-[#ff3b3b] hover:bg-red-500 text-white rounded-lg py-4 flex flex-col justify-center items-center shadow-[0_0_15px_rgba(255,59,59,0.3)] transition cursor-pointer group text-center px-1">
+                            <i class="fas fa-bullhorn text-lg mb-1.5 group-hover:scale-110 transition-transform"></i>
+                            <span class="text-[9px] font-bold tracking-widest uppercase">Transmitir a Todos</span>
+                        </a>
+                        <button class="bg-[#4e5e8e] hover:bg-[#5b6e9f] text-white rounded-lg py-4 flex flex-col justify-center items-center shadow-lg transition cursor-pointer group text-center px-1">
+                            <i class="fas fa-shield-alt text-lg mb-1.5 group-hover:scale-110 transition-transform"></i>
+                            <span class="text-[9px] font-bold tracking-widest uppercase">Desplegar Médico</span>
+                        </button>
                     </div>
-                    <div class="p-6 flex-1 flex flex-col justify-end min-h-[300px] relative">
-                        <!-- Horizontal grid lines -->
-                        <div class="absolute inset-x-6 inset-y-6 flex flex-col justify-between pointer-events-none z-0">
-                            <div class="border-b border-dark-border w-full flex-1"></div>
-                            <div class="border-b border-dark-border w-full flex-1"></div>
-                            <div class="border-b border-dark-border w-full flex-1"></div>
-                            <div class="border-b border-dark-border w-full flex-1"></div>
-                            <div class="border-b border-dark-border w-full flex-1"></div>
+
+                    <!-- Alerts Feed -->
+                    <div class="bg-dark-panel border border-dark-border rounded-xl flex flex-col flex-1 pb-4 xl:min-h-[500px]">
+                        <div class="p-4 border-b border-dark-border flex justify-between items-center bg-dark-panel/50 rounded-t-xl sticky top-0 z-10">
+                            <h3 class="font-bold text-white text-[10px] uppercase tracking-widest">Feed de Alertas en Vivo</h3>
+                            <span class="text-[9px] font-bold text-dark-danger bg-dark-danger/10 px-1.5 py-0.5 rounded flex items-center">
+                                <span class="w-1 h-1 bg-dark-danger rounded-full mr-1 animate-pulse"></span> LIVE
+                            </span>
                         </div>
                         
-                        <!-- Chart Lines (Simulated SVG) -->
-                        <div class="absolute left-6 right-6 bottom-12 top-6 z-10">
+                        <div class="flex-1 overflow-y-auto px-4 py-3 space-y-3 scrollbar-hide">
+                            <!-- Alert 1 -->
+                            <div class="bg-dark-bg border border-dark-border rounded-lg p-3 hover:border-dark-danger/50 transition cursor-pointer relative overflow-hidden">
+                                <div class="absolute left-0 top-0 w-1 h-full bg-dark-danger"></div>
+                                <div class="flex justify-between items-center mb-2 pl-1">
+                                    <span class="text-[9px] font-bold text-dark-danger uppercase tracking-widest">SOS Crítico</span>
+                                    <span class="text-[9px] text-dark-text">Hace 2m</span>
+                                </div>
+                                <p class="text-xs text-white leading-relaxed pl-1 mb-3">Usuario reporta síntomas de golpe de calor cerca de Tribuna A, Sector 4.</p>
+                                <div class="flex gap-2 pl-1">
+                                    <button class="text-[9px] font-bold text-dark-danger border border-dark-danger/30 bg-dark-danger/10 hover:bg-dark-danger/20 px-3 py-1.5 rounded transition">Confirmar</button>
+                                    <button class="text-[9px] font-bold text-[#4e5e8e] border border-[#4e5e8e]/50 hover:bg-[#4e5e8e]/20 px-3 py-1.5 rounded transition">Localizar</button>
+                                </div>
+                            </div>
+                            
+                            <!-- Alert 2 -->
+                            <div class="bg-dark-bg border border-dark-border rounded-lg p-3 hover:border-orange-500/50 transition cursor-pointer relative overflow-hidden">
+                                <div class="absolute left-0 top-0 w-1 h-full bg-orange-500"></div>
+                                <div class="flex justify-between items-center mb-2 pl-1">
+                                    <span class="text-[9px] font-bold text-orange-500 uppercase tracking-widest">Congestión</span>
+                                    <span class="text-[9px] text-dark-text">Hace 8m</span>
+                                </div>
+                                <p class="text-[11px] text-white leading-relaxed pl-1 mb-3">Capacidad de Puerta 12 excede 95%. Sugiere redirigir a Puerta 14.</p>
+                                <div class="flex gap-2 pl-1">
+                                    <button class="text-[9px] font-bold text-[#4e5e8e] border border-[#4e5e8e]/50 hover:bg-[#4e5e8e]/20 px-3 py-1.5 rounded transition w-full">Actualizar Paneles</button>
+                                </div>
+                            </div>
+
+                            <!-- Alert 3 -->
+                            <div class="bg-dark-bg border border-dark-border rounded-lg p-3 hover:border-blue-400/50 transition cursor-pointer relative overflow-hidden opacity-80">
+                                <div class="absolute left-0 top-0 w-1 h-full bg-dark-text"></div>
+                                <div class="flex justify-between items-center mb-2 pl-1">
+                                    <span class="text-[9px] font-bold text-dark-text uppercase tracking-widest">Info Sistema</span>
+                                    <span class="text-[9px] text-dark-text">Hace 15m</span>
+                                </div>
+                                <p class="text-[11px] text-dark-text leading-relaxed pl-1">Nodo de red #F2 cambió a modo relé para ahorrar energía.</p>
+                            </div>
+                            
+                            <!-- Alert 4 -->
+                            <div class="bg-dark-bg border border-dark-border rounded-lg p-3 hover:border-dark-danger/50 transition cursor-pointer relative overflow-hidden">
+                                <div class="absolute left-0 top-0 w-1 h-full bg-dark-danger"></div>
+                                <div class="flex justify-between items-center mb-2 pl-1">
+                                    <span class="text-[9px] font-bold text-dark-danger uppercase tracking-widest">SOS Crítico</span>
+                                    <span class="text-[9px] text-dark-text">Hace 22m</span>
+                                </div>
+                                <p class="text-[11px] text-white leading-relaxed pl-1">Niño perdido cerca de la Zona de Merchandising 3. Desplegado.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Center Column (Chart) -->
+                <div class="lg:col-span-5 bg-dark-panel border border-dark-border rounded-xl flex flex-col xl:h-[580px]">
+                    <div class="p-5 border-b border-dark-border flex items-start justify-between">
+                        <div>
+                            <h3 class="font-bold text-white text-sm tracking-wide">Afluencia de Público</h3>
+                            <p class="text-[10px] text-dark-text uppercase font-bold tracking-widest mt-0.5">Integración telemetría en tiempo real</p>
+                        </div>
+                        <div class="flex bg-dark-bg p-1 rounded-lg border border-dark-border flex-shrink-0">
+                            <button class="px-2 py-1 text-[9px] font-bold text-white bg-dark-card rounded shadow-sm">6 HORAS</button>
+                            <button class="px-2 py-1 text-[9px] font-bold text-dark-text hover:text-white">24 HORAS</button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 p-6 relative flex flex-col min-h-[300px]">
+                        <!-- Chart Grid -->
+                        <div class="absolute inset-x-6 top-6 bottom-12 flex flex-col justify-between pointer-events-none z-0">
+                            <div class="border-b border-dark-border border-dashed w-full flex-1 opacity-50"></div>
+                            <div class="border-b border-dark-border border-dashed w-full flex-1 opacity-50"></div>
+                            <div class="border-b border-dark-border border-dashed w-full flex-1 opacity-50"></div>
+                            <div class="border-b border-dark-border border-dashed w-full flex-1 opacity-50"></div>
+                            <div class="border-b border-dark-border border-dashed w-full flex-1 opacity-50"></div>
+                        </div>
+                        
+                        <!-- SVG Chart -->
+                        <div class="absolute inset-x-6 top-6 bottom-12 z-10">
                             <svg class="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100">
-                                <!-- Gradient fill -->
                                 <defs>
-                                    <linearGradient id="grad" x1="0" x2="0" y1="0" y2="1">
-                                        <stop offset="0%" stop-color="rgba(59, 130, 246, 0.3)"/>
-                                        <stop offset="100%" stop-color="rgba(59, 130, 246, 0)"/>
+                                    <linearGradient id="chartGrad" x1="0" x2="0" y1="0" y2="1">
+                                        <stop offset="0%" stop-color="rgba(255, 59, 59, 0.4)"/>
+                                        <stop offset="100%" stop-color="rgba(255, 59, 59, 0)"/>
                                     </linearGradient>
                                 </defs>
-                                <path d="M0,100 L0,70 L10,50 L20,60 L30,30 L40,40 L50,20 L60,35 L70,10 L80,25 L90,15 L100,5 L100,100 Z" fill="url(#grad)"/>
-                                <!-- Solid Line -->
-                                <path d="M0,70 L10,50 L20,60 L30,30 L40,40 L50,20 L60,35 L70,10 L80,25 L90,15 L100,5" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                
-                                <!-- Data points -->
-                                <circle cx="50" cy="20" r="1.5" fill="#fff" stroke="#3b82f6" stroke-width="1"/>
-                                <circle cx="70" cy="10" r="1.5" fill="#fff" stroke="#3b82f6" stroke-width="1"/>
+                                <!-- Simulated zig zag mountain like line chart -->
+                                <path d="M0,100 L0,84 L10,75 L20,86 L32,56 L46,74 L55,38 L65,58 L75,26 L88,48 L100,20 L100,100 Z" fill="url(#chartGrad)"/>
+                                <path d="M0,84 L10,75 L20,86 L32,56 L46,74 L55,38 L65,58 L75,26 L88,48 L100,20" fill="none" stroke="#ff3b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                             </svg>
                         </div>
+
+                        <!-- Labels inside chart (simulated tooltips) -->
+                        <div class="absolute z-20 pointer-events-none" style="bottom: 74%; left: 75%;">
+                            <div class="w-2.5 h-2.5 bg-white rounded-full border-2 border-[#ff3b3b] shadow-[0_0_15px_#ff3b3b]"></div>
+                        </div>
                         
-                        <!-- X Axis -->
-                        <div class="flex justify-between w-full mt-4 pt-2 text-[10px] font-bold text-dark-text/60 border-t border-dark-border z-10">
-                            <span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span><span>18:00</span>
+                        <!-- X Axis Labels -->
+                        <div class="flex justify-between w-full mt-auto pt-4 text-[9px] font-bold text-dark-text border-t border-dark-border/50 z-20">
+                            <span>10 AM</span>
+                            <span>11 AM</span>
+                            <span>12 PM</span>
+                            <span>01 PM</span>
+                            <span>02 PM</span>
+                            <span>03 PM</span>
+                            <span>04 PM</span>
                         </div>
                     </div>
                 </div>
-                
-                <!-- Mini Map -->
-                <div class="bg-dark-panel border border-dark-border rounded-xl flex flex-col">
-                    <div class="p-5 border-b border-dark-border flex justify-between items-center bg-dark-panel/50 rounded-t-xl">
-                        <div class="flex items-center gap-3">
-                            <div class="w-2 h-6 bg-purple-500 rounded-full"></div>
-                            <h3 class="font-bold text-white text-sm tracking-wide">Facilities Map</h3>
+
+                <!-- Right Column (Map) -->
+                <div class="lg:col-span-4 bg-dark-panel border border-dark-border rounded-xl flex flex-col xl:h-[580px]">
+                    <div class="p-5 border-b border-dark-border flex items-start justify-between">
+                        <div>
+                            <h3 class="font-bold text-white text-sm tracking-wide">Mapa de Distribución</h3>
+                            <p class="text-[10px] text-dark-text uppercase font-bold tracking-widest mt-0.5">Posicionamiento sensores malla</p>
                         </div>
-                        <button class="text-dark-text hover:text-white"><i class="fas fa-expand-alt text-sm"></i></button>
                     </div>
+                    
                     <div class="p-4 flex-1">
-                        <!-- Synthetic Track Map -->
-                        <div class="w-full h-full bg-[#1e1e2d] rounded-lg relative overflow-hidden border border-dark-border min-h-[250px] shadow-inner">
-                            <div class="absolute inset-0 opacity-20" style="background-image: 
-                                linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
-                                linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
-                                background-size: 15px 15px;">
+                        <div class="w-full h-full bg-[#3d4251] rounded-lg overflow-hidden relative border border-dark-border shadow-inner min-h-[300px]">
+                            <!-- Background map image simulation (using dark gray with roads) -->
+                            <div class="absolute inset-0 bg-[#2b2b40]">
+                                <img src="/src/assets/mapa-base-circuito.png" onerror="this.src='https://raw.githubusercontent.com/Shater26/MyCircuitLive/refs/heads/main/src/assets/mapa-base-circuito.png'; this.onerror=null;" class="w-full h-full object-cover mix-blend-luminosity opacity-40 hover:opacity-60 transition-opacity duration-500" alt="Map Base">
                             </div>
+
+                            <!-- Heatmap Blobs / Density markers -->
+                            <div class="absolute top-[40%] left-[30%] w-24 h-24 bg-red-500 rounded-full mix-blend-screen filter blur-xl opacity-60 animate-pulse pointer-events-none"></div>
+                            <div class="absolute top-[30%] left-[60%] w-32 h-32 bg-yellow-500 rounded-full mix-blend-screen filter blur-2xl opacity-40 pointer-events-none"></div>
+                            <div class="absolute bottom-[20%] right-[30%] w-28 h-28 bg-green-500 rounded-full mix-blend-screen filter blur-xl opacity-30 pointer-events-none"></div>
                             
-                            <!-- Track outline mock -->
-                            <div class="absolute inset-0 flex items-center justify-center p-8 opacity-40">
-                                <svg viewBox="0 0 100 100" class="w-full h-full" preserveAspectRatio="xMidYMid meet">
-                                    <path d="M 10 50 C 10 20, 40 10, 70 30 C 90 40, 90 60, 60 80 C 40 90, 10 80, 10 50 Z" fill="none" stroke="#a1a5b7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M 10 50 C 10 20, 40 10, 70 30 C 90 40, 90 60, 60 80 C 40 90, 10 80, 10 50 Z" fill="none" stroke="black" stroke-width="1.5" stroke-dasharray="2,2" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
+                            <!-- Pin markers -->
+                            <div class="absolute top-[40%] left-[30%] w-2.5 h-2.5 bg-white border border-red-500 rounded-full shadow-[0_0_10px_rgba(239,68,68,0.8)] z-10 cursor-pointer hover:scale-150 transition-transform"></div>
+                            <div class="absolute top-[42%] left-[34%] w-2 h-2 bg-red-400 border border-transparent rounded-full shadow-[0_0_5px_rgba(239,68,68,0.5)] z-10 cursor-pointer hover:scale-150 transition-transform"></div>
+                            <div class="absolute bottom-[40%] right-[25%] w-2 h-2 bg-white border border-blue-500 rounded-full shadow-[0_0_10px_rgba(59,130,246,0.8)] z-10 cursor-pointer hover:scale-150 transition-transform"></div>
+                            
+                            <!-- Overlay badge -->
+                            <div class="absolute bottom-3 left-3 bg-dark-panel/90 text-[9px] font-bold text-white px-2 py-1 rounded border border-dark-border shadow-lg">
+                                GPS MESH ONLINE
                             </div>
-                            
-                            <!-- Facility points -->
-                            <?php foreach(array_slice($pois, 0, 5) as $i => $poi): ?>
-                                <div class="absolute w-2.5 h-2.5 <?= $poi['status']==='open'?'bg-green-500':'bg-dark-text' ?> rounded-full border-2 border-[#1e1e2d] shadow-[0_0_8px_rgba(0,0,0,0.5)]" style="top: <?= 30 + ($i*12) ?>%; left: <?= 20 + ($i*15) ?>%;"></div>
-                            <?php endforeach; ?>
                         </div>
                     </div>
                 </div>
+
             </div>
+
 
             <?php elseif ($tab === 'heatmap'): ?>
             <!-- ================= HEATMAP VIEW ================= -->
