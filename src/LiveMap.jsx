@@ -2,7 +2,10 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import Map, { Marker, Source, Layer } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ChevronLeft, Search, Mic, Layers, Plus, Minus, Locate, TriangleAlert, CornerDownRight, ArrowUp, X, Sun, Moon } from 'lucide-react';
+<<<<<<< HEAD
 import { POIS } from './data/pois';
+=======
+>>>>>>> 9ccfe1820fd95432ba8c68d260a8d71e10a12034
 
 const CIRCUIT_CENTER = { lng: 2.2611, lat: 41.5700 };
 const USER_LOCATION = { lat: 41.5705, lng: 2.2605 };
@@ -224,6 +227,7 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
   const [ALL_POIS, setALL_POIS] = useState([]);
   const [activeTab, setActiveTab] = useState('Descripción'); // Info tabs in half/full sheet
 
+<<<<<<< HEAD
   // Load real POIs from our local injected database or LocalStorage if Admin overrode them.
   useEffect(() => {
     const handleStorageChange = () => {
@@ -241,6 +245,14 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
     // Listen to changes from AdminPanel in real-time
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
+=======
+  // Fetch real POIs from our newly created backend API
+  useEffect(() => {
+    fetch('http://mycircuitlive.ct.ws/api/pois.php')
+      .then(res => res.json())
+      .then(data => setALL_POIS(data))
+      .catch(err => console.error("Error fetching live POIs:", err));
+>>>>>>> 9ccfe1820fd95432ba8c68d260a8d71e10a12034
   }, []);
 
   // Map settings
