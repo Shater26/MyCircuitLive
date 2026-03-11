@@ -1,0 +1,6 @@
+RewriteEngine On
+
+# Forzar HTTPS si la conexión no es segura
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]

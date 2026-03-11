@@ -1,0 +1,541 @@
+import React, { useState, useEffect } from 'react';
+import { Layers, PieChart, ShieldAlert, Map as MapIcon, Users, Search, Bell, TrendingUp, Clock, TrafficCone, Radio, CheckCircle, Crosshair, Plus, Minus, Power, Smartphone, BotMessageSquare, Save, Edit3, MapPin, Grid, ToggleRight, ToggleLeft } from 'lucide-react';
+import Map, { Marker, Source, Layer } from 'react-map-gl/maplibre';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { NavCircuitIcon } from './NavCircuitIcon';
+import { POIS } from './data/pois';
+
+export default function AdminPanel({ onLogout }) {
+  const [activeTab, setActiveTab] = useState('overview');
+  
+  // Day Type State
+  const [tipoDia, setTipoDia] = useState('F1_DIA3');
+  
+  // Real-time clock Europe/Madrid
+  const [currentTime, setCurrentTime] = useState(new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const madridFormatter = new Intl.DateTimeFormat('es-ES', { 
+    timeZone: 'Europe/Madrid',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+  });
+  const madridTimeStr = madridFormatter.format(currentTime);
+  const timeParts = madridTimeStr.split(':');
+
+  // RBAC Roles & Users State
+  const currentUserRole = 'admin'; // admin | seguridad | staff | visualizador
+  const [users, setUsers] = useState([
+    { id: 1, name: 'Admin Principal', role: 'admin', email: 'admin@circuit.com' },
+    { id: 2, name: 'Jefe Seguridad', role: 'seguridad', email: 'sec_chief@circuit.com' },
+    { id: 3, name: 'Staff Puerta 3', role: 'staff', email: 'puerta3@circuit.com' },
+    { id: 4, name: 'Monitor Visor', role: 'visualizador', email: 'monitor@circuit.com' },
+  ]);
+
+  // Map & POI State
+  const [adminPois, setAdminPois] = useState(() => {
+     const saved = localStorage.getItem('admin_pois_layout');
+     return saved ? JSON.parse(saved) : POIS;
+  });
+  const [heatMapActive, setHeatMapActive] = useState(false);
+  const [editModeActive, setEditModeActive] = useState(false);
+  const [selectedPoiId, setSelectedPoiId] = useState(null);
+  const poiRefs = React.useRef({});
+  
+  const saveLayout = () => {
+     localStorage.setItem('admin_pois_layout', JSON.stringify(adminPois));
+     alert('Distribución guardada correctamente.');
+  };
+
+  const pendingAlerts = [
+    { id: 1, type: 'SOS Crítico', location: 'Tribuna A, Sector 4', details: 'Usuario reporta síntomas de golpe de calor', time: 'Hace 2m', color: 'red' },
+    { id: 2, type: 'Congestión', location: 'Puerta 12', details: 'Capacidad excede 95%. Sugiere redirigir', time: 'Hace 8m', color: 'orange' },
+    { id: 3, type: 'SOS Crítico', location: 'Zona Merchandising 3', details: 'Niño perdido reportado', time: 'Hace 22m', color: 'red' }
+  ];
+
+  return (
+    <div className="bg-[#131620] text-[#a1a5b7] font-sans h-screen flex overflow-hidden">
+      
+      {/* SIDEBAR */}
+      <aside className="w-64 bg-[#1e1e2d] border-r border-[#323248] flex-shrink-0 flex flex-col hidden lg:flex relative z-20">
+        <div className="h-16 flex items-center px-6 border-b border-[#323248] bg-[#1e1e2d]">
+          <div className="w-8 h-8 mr-3 flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-[#e10600] flex items-center justify-center shadow-[0_0_15px_rgba(225,6,0,0.4)]">
+               <NavCircuitIcon className="w-5 h-5 text-white" />
+            </span>
+          </div>
+          <h1 className="text-lg font-black text-white tracking-widest leading-none">
+             CIRCUIT<br/><span className="text-[#e10600] text-sm tracking-widest">CATALUNYA</span>
+          </h1>
+        </div>
+        
+        <div className="flex-1 overflow-y-auto py-6">
+          <div className="px-6 mb-3 text-[10px] font-bold text-[#a1a5b7] uppercase tracking-widest">Dashboards</div>
+          <button onClick={() => setActiveTab('overview')} className={`w-full text-left flex items-center px-6 py-3.5 text-sm font-medium transition-all duration-200 border-l-4 ${activeTab === 'overview' ? 'text-white bg-[#2b2b40]/50 border-[#e10600]' : 'border-transparent hover:text-white hover:bg-[#2b2b40]/30'}`}>
+            <PieChart size={18} className="mr-3 opacity-70" /> Resumen
+          </button>
+          <button onClick={() => setActiveTab('map')} className={`w-full text-left flex items-center px-6 py-3.5 text-sm font-medium transition-all duration-200 border-l-4 ${activeTab === 'map' ? 'text-white bg-[#2b2b40]/50 border-[#e10600]' : 'border-transparent hover:text-white hover:bg-[#2b2b40]/30'}`}>
+            <MapIcon size={18} className="mr-3 opacity-70" /> Mapa del Recinto
+          </button>
+          
+          <div className="px-6 mt-8 mb-3 text-[10px] font-bold text-[#a1a5b7] uppercase tracking-widest">Gestión Operativa</div>
+          <button onClick={() => setActiveTab('sos')} className={`w-full text-left flex items-center px-6 py-3.5 text-sm font-medium transition-all duration-200 border-l-4 ${activeTab === 'sos' ? 'text-white bg-[#2b2b40]/50 border-[#e10600]' : 'border-transparent hover:text-white hover:bg-[#2b2b40]/30'}`}>
+            <ShieldAlert size={18} className="mr-3 opacity-70" /> Central SOS
+            <span className="ml-auto bg-[#e10600] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-[0_0_8px_rgba(225,6,0,0.4)] animate-pulse">3</span>
+          </button>
+
+          {currentUserRole === 'admin' && (
+             <button onClick={() => setActiveTab('users')} className={`w-full text-left flex items-center px-6 py-3.5 text-sm font-medium transition-all duration-200 border-l-4 ${activeTab === 'users' ? 'text-white bg-[#2b2b40]/50 border-[#e10600]' : 'border-transparent hover:text-white hover:bg-[#2b2b40]/30'}`}>
+               <Users size={18} className="mr-3 opacity-70" /> Gestión de Usuarios
+             </button>
+          )}
+        </div>
+        
+        <div className="p-4 border-t border-[#323248] bg-[#1e1e2d]">
+          <div className="flex items-center">
+            <div className="w-9 h-9 rounded-full bg-[#2b2b40] flex items-center justify-center text-white font-bold text-sm ring-1 ring-[#323248]">
+              A
+            </div>
+            <div className="ml-3">
+              <p className="text-xs text-white font-bold leading-tight">Admin Principal</p>
+              <p className="text-[10px] mt-0.5 uppercase text-[#e10600] font-bold">{currentUserRole}</p>
+            </div>
+            <button onClick={onLogout} className="ml-auto w-8 h-8 rounded-lg bg-[#131620] border border-[#323248] flex items-center justify-center hover:text-[#e10600] transition">
+              <Power size={14} />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* CONTENT BLOCK */}
+      <div className="flex-1 flex flex-col min-w-0 bg-[#131620] relative overflow-hidden">
+        
+        {/* TOPBAR */}
+        <header className="h-16 bg-[#1e1e2d] border-b border-[#323248] flex items-center justify-between px-6 flex-shrink-0 z-10 w-full relative">
+          <div className="flex items-center flex-1">
+            <div className="relative w-64 mr-6">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#a1a5b7]/50" />
+              <input type="text" placeholder="Buscar telemetría o unidades..." className="bg-[#131620] border border-[#323248] text-xs text-white px-3 py-1.5 pl-8 rounded-md outline-none focus:border-[#e10600] w-full" />
+            </div>
+            
+            <span className="bg-[#e10600]/10 text-[#e10600] text-[9px] font-bold px-2 py-0.5 rounded tracking-widest flex items-center shadow-[0_0_10px_rgba(225,6,0,0.2)]">
+              <span className="w-1.5 h-1.5 bg-[#e10600] rounded-full mr-1.5 animate-pulse"></span> LIVE
+            </span>
+          </div>
+
+          <div className="hidden xl:flex mx-auto absolute left-1/2 -translate-x-1/2 flex-col items-center">
+             <select value={tipoDia} onChange={e => setTipoDia(e.target.value)} className="bg-[#1e1e2d] border border-[#323248] text-white text-[11px] font-bold tracking-widest uppercase rounded px-4 py-1.5 outline-none focus:border-[#e10600] cursor-pointer appearance-none text-center shadow">
+               <option value="NORMAL">DÍA NORMAL</option>
+               <option value="F1_DIA1">F1 | DÍA 1</option>
+               <option value="F1_DIA2">F1 | DÍA 2</option>
+               <option value="F1_DIA3">F1 | DÍA 3 - CARRERA</option>
+               <option value="MOTOGP">Moto GP</option>
+               <option value="ALTRES">Altres events</option>
+            </select>
+          </div>
+          
+          <div className="flex items-center gap-6 flex-1 justify-end">
+            <div className="hidden sm:flex items-center text-lg font-mono font-bold text-white tracking-widest bg-[#131620] px-3 py-1 rounded-md border border-[#323248]">
+              {timeParts && (
+                 <span>{timeParts[0]} <span className="text-[#e10600] animate-pulse">:</span> {timeParts[1]} <span className="text-[#a1a5b7]">: {timeParts[2] || '00'}</span></span>
+              )}
+            </div>
+            <div className="hidden md:flex items-center bg-[#131620] border border-[#323248] px-3 py-1.5 rounded-md">
+              <span className="text-[9px] font-bold uppercase mr-2 text-right leading-tight">Estado<br/>General</span>
+              <span className="text-[10px] text-green-500 font-bold tracking-widest flex items-center">
+                NORMAL <span className="w-2 h-2 rounded-full bg-green-500 ml-2 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></span>
+              </span>
+            </div>
+            <button className="relative hover:text-white transition">
+              <Bell size={20} />
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-[#e10600] border-2 border-[#1e1e2d] rounded-full"></span>
+            </button>
+          </div>
+        </header>
+
+        {/* MAIN VIEW */}
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+          
+          {/* ================= OVERVIEW VIEW ================= */}
+          {activeTab === 'overview' && (
+            <div className="animate-in fade-in duration-300">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                <div className="bg-[#1e1e2d] border border-[#323248] rounded-xl p-5 flex flex-col justify-between h-32 relative overflow-hidden">
+                  <div className="flex justify-between items-start mb-2">
+                    <h3 className="text-[10px] text-[#a1a5b7]/80 uppercase font-bold tracking-widest">Aforo Total</h3>
+                    <TrendingUp size={14} className="text-green-500" />
+                  </div>
+                  <div className="flex items-end gap-2 mb-4">
+                    <span className="text-3xl font-bold text-white">142,500</span><span className="text-xs text-green-500 font-bold">-5.2%</span>
+                  </div>
+                  <div className="w-full bg-[#e10600]/20 h-0.5 relative rounded-full"><div className="absolute left-0 top-0 h-full bg-[#e10600] w-[80%] opacity-80 rounded-full"></div></div>
+                </div>
+
+                <div className="bg-[#1e1e2d] border border-[#e10600]/30 rounded-xl p-5 flex flex-col justify-between h-32 relative overflow-hidden shadow-[inset_0_0_20px_rgba(225,6,0,0.1)]">
+                  <div className="flex justify-between items-start mb-2">
+                    <h3 className="text-[10px] text-[#e10600] uppercase font-bold tracking-widest">SOS Activos</h3>
+                    <ShieldAlert size={14} className="text-[#e10600] animate-pulse" />
+                  </div>
+                  <div className="flex items-end gap-2 mb-2">
+                    <span className="text-3xl font-bold text-white">3</span><span className="text-xs text-[#e10600] font-bold">Crítico</span>
+                  </div>
+                  <p className="text-[10px] leading-tight italic truncate">Sector 4 y 7 bajo alta presión</p>
+                </div>
+
+                <div className="bg-[#1e1e2d] border border-[#323248] rounded-xl p-5 flex flex-col justify-between h-32 relative overflow-hidden">
+                  <div className="flex justify-between items-start mb-2">
+                    <h3 className="text-[10px] text-[#a1a5b7]/80 uppercase font-bold tracking-widest">Tiempo Medio de Espera</h3>
+                    <Clock size={14} className="text-blue-400" />
+                  </div>
+                  <div className="flex items-end gap-2 mb-4">
+                    <span className="text-3xl font-bold text-white">14m</span><span className="text-xs text-green-500 font-bold">-2.1%</span>
+                  </div>
+                  <div className="flex gap-1 h-1.5 w-full"><div className="flex-1 bg-green-500/80 rounded-full"></div><div className="flex-1 bg-green-500/50 rounded-full"></div><div className="flex-1 bg-[#131620] rounded-full"></div><div className="flex-1 bg-[#131620] rounded-full"></div></div>
+                </div>
+
+                <div className="bg-[#1e1e2d] border border-[#323248] rounded-xl p-5 flex flex-col justify-between h-32 relative overflow-hidden">
+                  <div className="flex justify-between items-start mb-2">
+                    <h3 className="text-[10px] text-[#a1a5b7]/80 uppercase font-bold tracking-widest">Zonas Colapsadas</h3>
+                    <TrafficCone size={14} className="text-orange-400" />
+                  </div>
+                  <div className="flex items-end gap-2 mb-4">
+                    <span className="text-3xl font-bold text-white">6</span><span className="text-[11px] font-normal">Estable</span>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <span className="w-6 h-6 rounded-full bg-[#e10600]/20 text-[#e10600] text-[9px] font-bold flex items-center justify-center border border-[#e10600]/30">Z4</span>
+                    <span className="w-6 h-6 rounded-full bg-orange-500/20 text-orange-500 text-[9px] font-bold flex items-center justify-center border border-orange-500/30">Z7</span>
+                    <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 text-[9px] font-bold flex items-center justify-center">+4</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-3 flex flex-col gap-6">
+                  <div className="grid grid-cols-2 gap-3">
+                    <button onClick={() => setActiveTab('map')} className="bg-[#e10600] hover:bg-red-600 text-white rounded-lg py-4 flex flex-col items-center justify-center shadow-lg transition shadow-[0_4px_16px_rgba(225,6,0,0.3)]">
+                      <Radio size={20} className="mb-1.5" />
+                      <span className="text-[9px] font-bold tracking-widest uppercase text-center px-1">Transmitir a Todos</span>
+                    </button>
+                    <button className="bg-[#2b2b40] hover:bg-[#323248] border border-[#323248] text-white rounded-lg py-4 flex flex-col items-center justify-center shadow-lg transition">
+                      <ShieldAlert size={20} className="mb-1.5 text-blue-400" />
+                      <span className="text-[9px] font-bold tracking-widest uppercase text-center px-1">Desplegar Médico</span>
+                    </button>
+                  </div>
+                  
+                  <div className="bg-[#1e1e2d] border border-[#323248] rounded-xl flex flex-col flex-1 min-h-[400px]">
+                    <div className="p-4 border-b border-[#323248] flex justify-between items-center">
+                      <h3 className="font-bold text-white text-[10px] uppercase tracking-widest">Feed de Alertas</h3>
+                      <span className="text-[9px] font-bold text-[#e10600] bg-[#e10600]/10 px-1.5 py-0.5 rounded">LIVE</span>
+                    </div>
+                    <div className="p-4 space-y-3 overflow-y-auto">
+                      {pendingAlerts.map(alert => (
+                        <div key={alert.id} className="bg-[#131620] border border-[#323248] rounded-lg p-3 relative overflow-hidden">
+                          <div className={`absolute left-0 top-0 w-1 h-full bg-${alert.color}-500`}></div>
+                          <div className="flex justify-between items-center mb-2 pl-1">
+                            <span className={`text-[9px] font-bold text-${alert.color}-500 uppercase tracking-widest`}>{alert.type}</span>
+                            <span className="text-[9px]">{alert.time}</span>
+                          </div>
+                          <p className="text-xs text-white leading-relaxed pl-1 mb-2">{alert.details} en {alert.location}.</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-9 bg-[#1e1e2d] border border-[#323248] rounded-xl min-h-[500px] p-5 flex flex-col">
+                  <h3 className="font-bold text-white text-sm tracking-wide">Afluencia de Público - {tipoDia.replace('_', ' ')}</h3>
+                  <p className="text-[10px] uppercase font-bold tracking-widest mt-0.5">Integración telemetría en tiempo real</p>
+                  
+                  <div className="flex-1 relative mt-6 border-b border-[#323248] flex items-end">
+                     <svg className="w-full h-[80%]" viewBox="0 0 100 100" preserveAspectRatio="none">
+                       <path d="M0,100 L0,80 L10,60 L20,70 L30,40 L40,55 L50,20 L60,40 L70,10 L80,30 L90,5 L100,20 L100,100 Z" fill="rgba(225,6,0,0.1)" stroke="#e10600" strokeWidth="2" strokeLinejoin="round"/>
+                     </svg>
+                  </div>
+                  <div className="flex justify-between pt-4 text-[9px] font-bold uppercase">
+                    <span>08 AM</span><span>12 PM</span><span>04 PM</span><span>08 PM</span>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          )}
+
+          {/* ================= MAP (EX-HEATMAP & EX-POIS) VIEW ================= */}
+          {activeTab === 'map' && (
+            <div className="animate-in fade-in h-full bg-[#1e1e2d] border border-[#323248] rounded-xl overflow-hidden relative shadow-lg min-h-[700px] flex">
+              
+              {/* Map Controls */}
+              <div className="absolute top-6 left-6 z-20 flex flex-col gap-4">
+                 {/* Heatmap Toggle */}
+                 <div className="bg-[#1e1e2d]/90 backdrop-blur-md border border-[#323248] p-4 rounded-xl shadow-2xl w-72">
+                    <div className="flex justify-between items-center mb-2">
+                       <h3 className="font-bold text-white tracking-wide text-xs uppercase flex items-center">
+                          <Layers size={14} className="text-[#e10600] mr-2"/> Mapa de Calor
+                       </h3>
+                       <button onClick={() => setHeatMapActive(!heatMapActive)} className={`p-1 rounded transition-colors ${heatMapActive ? 'text-[#e10600]' : 'text-gray-500'}`}>
+                          {heatMapActive ? <ToggleRight size={24}/> : <ToggleLeft size={24}/>}
+                       </button>
+                    </div>
+                    <p className="text-[10px] text-gray-400">Visualiza la densidad poblacional en tiempo real a través de telemetría WiFi/GPS.</p>
+                 </div>
+
+                 {/* Editor Toggle */}
+                 {currentUserRole !== 'visualizador' && (
+                  <div className="bg-[#1e1e2d]/90 backdrop-blur-md border border-[#323248] p-4 rounded-xl shadow-2xl w-72">
+                      <div className="flex justify-between items-center mb-2">
+                        <h3 className="font-bold text-white tracking-wide text-xs uppercase flex items-center">
+                            <Edit3 size={14} className="text-blue-400 mr-2"/> Modo Edición (CRUD)
+                        </h3>
+                        <button onClick={() => setEditModeActive(!editModeActive)} className={`p-1 rounded transition-colors ${editModeActive ? 'text-blue-400' : 'text-gray-500'}`}>
+                            {editModeActive ? <ToggleRight size={24}/> : <ToggleLeft size={24}/>}
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-gray-400">Edita coordenadas y metadatos de las ubicaciones del mapa nativo.</p>
+                  </div>
+                 )}
+              </div>
+
+              {/* Map Container */}
+              <div className={`flex-1 relative transition-all duration-300 ${editModeActive ? 'mr-96' : ''}`}>
+                <Map 
+                   initialViewState={{ longitude: 2.2611, latitude: 41.5700, zoom: 14.5, pitch: 45, bearing: -20 }}
+                   mapStyle="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+                   style={{ width: '100%', height: '100%' }}
+                >
+                   {/* Heatmap overlay when active */}
+                   {heatMapActive && (
+                     <div className="absolute inset-0 z-10 pointer-events-none mix-blend-screen opacity-70"
+                          style={{
+                             background: 'radial-gradient(circle at 45% 45%, rgba(225,6,0,0.8) 0%, rgba(234,179,8,0.5) 20%, rgba(0,0,0,0) 40%), radial-gradient(circle at 60% 70%, rgba(225,6,0,0.6) 0%, rgba(234,179,8,0.3) 25%, rgba(0,0,0,0) 45%)',
+                             filter: 'blur(30px)'
+                          }} />
+                   )}
+                   
+                   {/* Real POIs from state */}
+                   {adminPois.map(poi => (
+                     <Marker key={poi.id} longitude={poi.lng} latitude={poi.lat} anchor="center" draggable={editModeActive}
+                        onClick={(e) => {
+                           e.originalEvent.stopPropagation();
+                           if (editModeActive && currentUserRole !== 'visualizador') {
+                              setSelectedPoiId(poi.id);
+                              // Scroll into view if ref exists
+                              if (poiRefs.current[poi.id]) {
+                                 poiRefs.current[poi.id].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                              }
+                           }
+                        }}
+                        onDragEnd={e => {
+                           const newPois = adminPois.map(p => p.id === poi.id ? {...p, lng: e.lngLat.lng, lat: e.lngLat.lat} : p);
+                           setAdminPois(newPois);
+                           localStorage.setItem('admin_pois_layout', JSON.stringify(newPois)); // Live auto-sync
+                           window.dispatchEvent(new Event('storage'));
+                        }}>
+                       <div className={`flex flex-col items-center ${editModeActive ? 'cursor-grab active:cursor-grabbing hover:scale-125' : ''} transition-transform ${selectedPoiId === poi.id ? 'scale-125 drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]' : ''}`}>
+                         <div className={`w-5 h-5 rounded-full flex items-center justify-center shadow border ${selectedPoiId === poi.id ? 'border-2 border-white' : 'border-white/50'}`}
+                              style={{ backgroundColor: poi.color }}>
+                           <span className="text-[10px]">{poi.emoji}</span>
+                         </div>
+                       </div>
+                     </Marker>
+                   ))}
+                </Map>
+              </div>
+
+              {/* Right Sidebar - POI Editor */}
+              {editModeActive && currentUserRole !== 'visualizador' && (
+                 <div className="absolute right-0 top-0 bottom-0 w-96 bg-[#1e1e2d] border-l border-[#323248] z-20 flex flex-col shadow-[-10px_0_30px_rgba(0,0,0,0.3)] animate-in slide-in-from-right">
+                    <div className="p-4 border-b border-[#323248] flex justify-between items-center bg-[#1e1e2d]">
+                       <h3 className="font-bold text-white text-sm uppercase tracking-wide">Tipos de POI</h3>
+                       <button onClick={saveLayout} className="bg-[#e10600] flex items-center gap-2 hover:bg-red-600 font-bold text-white px-3 py-1.5 text-xs rounded shadow" title="Guardar distribución">
+                          <Save size={14}/> GUARDAR ESTADO
+                       </button>
+                    </div>
+                    <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                       {['tribuna', 'servei', 'parking', 'accés', 'menjar'].map(cat => {
+                          const catPois = adminPois.filter(p => p.cat === cat);
+                          return (
+                             <div key={cat} className="bg-[#131620] border border-[#323248] rounded-xl overflow-hidden">
+                                <div className="p-3 bg-[#2b2b40]/50 border-b border-[#323248] flex justify-between items-center">
+                                   <span className="text-[11px] font-bold text-white uppercase">{cat} ({catPois.length})</span>
+                                   <button className="text-gray-400 hover:text-white"><Plus size={14}/></button>
+                                </div>
+                                <div className="max-h-64 overflow-y-auto divide-y divide-[#323248]">
+                                   {catPois.map(poi => (
+                                     <div key={poi.id} 
+                                          ref={el => poiRefs.current[poi.id] = el}
+                                          onClick={() => setSelectedPoiId(poi.id)}
+                                          className={`p-3 flex flex-col gap-2 group transition-colors cursor-pointer ${selectedPoiId === poi.id ? 'bg-[#2b2b40]/60 border-l-2 border-[#e10600]' : 'hover:bg-[#2b2b40]/20'}`}>
+                                        <div className="flex justify-between items-center">
+                                           <div className="flex items-center w-full">
+                                              <span className="text-xs mr-2 shrink-0 w-6 h-6 flex items-center justify-center rounded-full" style={{backgroundColor: poi.color}}>{poi.emoji}</span>
+                                              <input type="text"
+                                                className="bg-transparent border-none text-[12px] text-white focus:outline-none focus:border-b focus:border-[#e10600] w-full"
+                                                value={poi.name}
+                                                onClick={e => e.stopPropagation()}
+                                                onChange={e => {
+                                                  const newPois = adminPois.map(p => p.id === poi.id ? {...p, name: e.target.value} : p);
+                                                  setAdminPois(newPois);
+                                                  localStorage.setItem('admin_pois_layout', JSON.stringify(newPois));
+                                                  window.dispatchEvent(new Event('storage'));
+                                                }}
+                                              />
+                                           </div>
+                                        </div>
+                                        <div className={`flex gap-2 transition-all duration-300 ${selectedPoiId === poi.id ? 'opacity-100 h-auto mt-2' : 'opacity-0 h-0 overflow-hidden'}`}>
+                                           <div className="flex-1">
+                                             <label className="text-[8px] uppercase text-gray-500 font-bold mb-0.5 block">Latitud</label>
+                                             <input type="number" step="0.000001"
+                                                className="bg-[#1e1e2d] border border-[#323248] rounded px-2 py-1 text-[10px] text-gray-300 w-full focus:outline-none focus:border-blue-400"
+                                                value={poi.lat}
+                                                onClick={e => e.stopPropagation()}
+                                                onChange={e => {
+                                                  const newPois = adminPois.map(p => p.id === poi.id ? {...p, lat: parseFloat(e.target.value)} : p);
+                                                  setAdminPois(newPois);
+                                                  localStorage.setItem('admin_pois_layout', JSON.stringify(newPois));
+                                                  window.dispatchEvent(new Event('storage'));
+                                                }}
+                                             />
+                                           </div>
+                                           <div className="flex-1">
+                                             <label className="text-[8px] uppercase text-gray-500 font-bold mb-0.5 block">Longitud</label>
+                                             <input type="number" step="0.000001"
+                                                className="bg-[#1e1e2d] border border-[#323248] rounded px-2 py-1 text-[10px] text-gray-300 w-full focus:outline-none focus:border-blue-400"
+                                                value={poi.lng}
+                                                onClick={e => e.stopPropagation()}
+                                                onChange={e => {
+                                                  const newPois = adminPois.map(p => p.id === poi.id ? {...p, lng: parseFloat(e.target.value)} : p);
+                                                  setAdminPois(newPois);
+                                                  localStorage.setItem('admin_pois_layout', JSON.stringify(newPois));
+                                                  window.dispatchEvent(new Event('storage'));
+                                                }}
+                                             />
+                                           </div>
+                                           <button className="text-red-400 hover:bg-red-500/10 p-1.5 rounded self-end shrink-0" title="Eliminar"><Minus size={14}/></button>
+                                        </div>
+                                     </div>
+                                   ))}
+                                </div>
+                             </div>
+                          );
+                       })}
+                    </div>
+                 </div>
+              )}
+            </div>
+          )}
+
+          {/* ================= SOS ================= */}
+          {activeTab === 'sos' && (
+            <div className="animate-in fade-in h-full flex flex-col gap-6 lg:flex-row">
+               <div className="w-full lg:w-96 flex flex-col bg-[#1e1e2d] border border-[#323248] rounded-xl overflow-hidden shrink-0">
+                 <div className="p-4 border-b border-[#323248] bg-gradient-to-r from-[#1e1e2d] to-[#e10600]/5">
+                   <h3 className="font-bold text-white tracking-wide">Cola de Incidentes</h3>
+                 </div>
+                 <div className="p-2 space-y-2 flex-1 overflow-y-auto">
+                    {pendingAlerts.map((alert, i) => (
+                      <div key={alert.id} className={`p-4 border rounded-xl cursor-pointer ${i === 0 ? 'border-[#e10600] bg-[#e10600]/5' : 'border-[#323248] bg-[#2b2b40]'}`}>
+                        <div className="flex justify-between items-center mb-2">
+                           <span className="text-[10px] font-bold text-[#e10600] bg-[#e10600]/20 px-2 py-0.5 rounded uppercase">ACTIVO</span>
+                           <span className="text-[10px]">{alert.time}</span>
+                        </div>
+                        <h4 className="font-bold text-white text-sm mb-1">{alert.type}</h4>
+                        <p className="text-xs flex items-center gap-1 mb-2 text-[#a1a5b7]"><MapPin size={12}/> {alert.location}</p>
+                        <p className="text-[11px] italic text-[#a1a5b7]/80 line-clamp-1">"{alert.details}"</p>
+                      </div>
+                    ))}
+                 </div>
+               </div>
+               
+               <div className="flex-1 flex flex-col gap-6">
+                 <div className="bg-[#131620] border border-[#323248] rounded-xl flex-1 relative overflow-hidden min-h-[300px]">
+                    <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)', backgroundSize: '15px 15px' }}></div>
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                       <div className="w-32 h-32 bg-[#e10600] rounded-full animate-ping opacity-20 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
+                       <div className="relative w-12 h-12 bg-[#e10600] text-white rounded-xl shadow-2xl flex items-center justify-center border-2 border-[#151521] rotate-45 z-10">
+                          <ShieldAlert size={20} className="-rotate-45" />
+                       </div>
+                       <div className="absolute top-16 left-1/2 -translate-x-1/2 bg-[#1e1e2d] border border-[#323248] px-4 py-2 rounded-lg whitespace-nowrap z-20 shadow-xl">
+                          <p className="text-white font-bold text-xs">Tribuna A, Sector 4</p>
+                       </div>
+                    </div>
+                 </div>
+                 
+                 <div className="bg-[#1e1e2d] border border-[#323248] rounded-xl p-4">
+                    <div className="flex justify-between items-center mb-4 border-b border-[#323248] pb-4">
+                      <h3 className="text-[#e10600] font-bold text-sm uppercase flex items-center"><span className="w-2 h-2 bg-[#e10600] rounded-full animate-pulse mr-2"></span> Protocolo Emergencia</h3>
+                      <button className="bg-green-500/10 text-green-500 border border-green-500/30 px-6 py-2 rounded-lg text-xs font-bold uppercase flex items-center hover:bg-green-500 hover:text-white transition">
+                        <CheckCircle size={14} className="mr-2" /> Marcar Resuelto
+                      </button>
+                    </div>
+                    
+                    <div className="space-y-4 max-h-40 overflow-y-auto mb-4">
+                      <div className="border-l-2 border-orange-500 pl-4 py-1">
+                         <p className="text-[10px] uppercase tracking-widest text-[#a1a5b7] mb-1 flex items-center"><BotMessageSquare size={12} className="mr-1"/> Sistema Central</p>
+                         <p className="text-sm text-white">Unidades médicas y de seguridad notificadas para acudir a Tribuna A.</p>
+                      </div>
+                      <div className="border-l-2 border-[#e10600] pl-4 py-1">
+                         <p className="text-[10px] uppercase tracking-widest text-[#a1a5b7] mb-1 flex items-center"><Smartphone size={12} className="mr-1"/> App Usuario</p>
+                         <p className="text-sm text-white italic">"Usuario reporta síntomas de golpe de calor cerca de Tribuna A, Sector 4."</p>
+                      </div>
+                    </div>
+                 </div>
+               </div>
+            </div>
+          )}
+
+          {/* ================= USERS CRUD ================= */}
+          {activeTab === 'users' && currentUserRole === 'admin' && (
+             <div className="animate-in fade-in h-full bg-[#1e1e2d] border border-[#323248] rounded-xl p-6 lg:min-h-[700px]">
+                <div className="flex justify-between items-center mb-6">
+                   <div>
+                      <h2 className="text-white font-bold text-lg">Gestión de Usuarios App / Admin</h2>
+                      <p className="text-xs text-gray-400 mt-1">Control de accesos y roles (RBAC)</p>
+                   </div>
+                   <button className="bg-[#e10600] hover:bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase flex items-center shadow">
+                      <Plus size={16} className="mr-2"/> Nuevo Usuario
+                   </button>
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-[#323248] bg-[#131620]">
+                   <table className="w-full text-left text-sm text-gray-400">
+                      <thead className="bg-[#2b2b40]/30 text-[10px] uppercase font-bold text-white border-b border-[#323248]">
+                         <tr>
+                            <th className="px-6 py-4">Usuario</th>
+                            <th className="px-6 py-4">Email</th>
+                            <th className="px-6 py-4">Rol</th>
+                            <th className="px-6 py-4">Acciones</th>
+                         </tr>
+                      </thead>
+                      <tbody>
+                         {users.map(u => (
+                            <tr key={u.id} className="border-b border-[#323248]/50 hover:bg-[#2b2b40]/20">
+                               <td className="px-6 py-4 font-bold text-white">{u.name}</td>
+                               <td className="px-6 py-4">{u.email}</td>
+                               <td className="px-6 py-4">
+                                  <span className={`px-2 py-1 rounded text-[10px] uppercase font-bold tracking-wider ${
+                                     u.role === 'admin' ? 'bg-purple-500/20 text-purple-400' :
+                                     u.role === 'seguridad' ? 'bg-red-500/20 text-red-400' :
+                                     u.role === 'staff' ? 'bg-blue-500/20 text-blue-400' :
+                                     'bg-gray-500/20 text-gray-400'
+                                  }`}>
+                                     {u.role}
+                                  </span>
+                               </td>
+                               <td className="px-6 py-4 flex gap-3">
+                                  <button className="text-blue-400 hover:text-blue-300"><Edit3 size={16}/></button>
+                                  {u.role !== 'admin' && <button className="text-red-400 hover:text-red-300"><Minus size={16}/></button>}
+                               </td>
+                            </tr>
+                         ))}
+                      </tbody>
+                   </table>
+                </div>
+             </div>
+          )}
+
+        </main>
+      </div>
+    </div>
+  );
+}
