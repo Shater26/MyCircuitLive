@@ -11,7 +11,7 @@ import LiveMap from './LiveMap';
 import AdminPanel from './AdminPanel';
 
 export default function App() {
-  const [isAdminView, setIsAdminView] = useState(window.location.pathname === '/admin');
+  const [isAdminView, setIsAdminView] = useState(window.location.pathname.startsWith('/admin'));
   
   const [toast, setToast] = useState({ show: false, message: '' });
   const [activeTab, setActiveTab] = useState('home'); 
