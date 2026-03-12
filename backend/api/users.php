@@ -70,6 +70,28 @@ switch ($method) {
         }
         break;
 
+    case 'PUT':
+        // Update user
+        $data = json_decode(file_get_contents("php://input"));
+        if (!empty($data->id) && !empty($data->name) && !empty($data->email) && !empty($data->role)) {
+            try {
+                if (!empty($data->password)) {
+                    $hash = password_hash($data->password, PASSWORD_DEFAULT);
+                    $stmt = $pdo->prepare("UPDATE users SET name = ?, email = ?, role = ?, password = ? WHERE id = ?");
+                    $stmt->execute([$data->name, $data->email, $data->role, $hash, $data->id]);
+                } else {
+                    $stmt = $pdo->prepare("UPDATE users SET name = ?, email = ?, role = ? WHERE id = ?");
+                    $stmt->execute([$data->name, $data->email, $data->role, $data->id]);
+                }
+                echo json_encode(['success' => true]);
+            } catch (PDOException $e) {
+                echo json_encode(['error' => 'Error de BBDD: Es posible que el correo ya exista.']);
+            }
+        } else {
+            echo json_encode(['error' => 'Datos incompletos para actualizar el usuario.']);
+        }
+        break;
+
     default:
         echo json_encode(['error' => 'Method not allowed']);
         break;

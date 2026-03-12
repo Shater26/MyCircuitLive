@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Layers, PieChart, ShieldAlert, Map as MapIcon, Users, Search, Bell, TrendingUp, Clock, TrafficCone, Radio, CheckCircle, Crosshair, Plus, Minus, Power, Smartphone, BotMessageSquare, Save, Edit3, MapPin, Grid, ToggleRight, ToggleLeft, AlertTriangle } from 'lucide-react';
+import { Layers, PieChart, ShieldAlert, Map as MapIcon, Users, Search, Bell, TrendingUp, Clock, TrafficCone, Radio, CheckCircle, Crosshair, Plus, Minus, Power, Smartphone, BotMessageSquare, Save, Edit3, MapPin, Grid, ToggleRight, ToggleLeft, AlertTriangle, X, Edit } from 'lucide-react';
 import Map, { Marker, Source, Layer } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { NavCircuitIcon } from './NavCircuitIcon';
@@ -36,6 +36,7 @@ export default function AdminPanel({ onLogout }) {
 
   const [users, setUsers] = useState([]);
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [editingUserId, setEditingUserId] = useState(null);
   const [newUser, setNewUser] = useState({ name: '', lastname: '', username: '', role: 'visualizador', password: '' });
 
   // Fetch users continuously (or on mount)
@@ -57,21 +58,37 @@ export default function AdminPanel({ onLogout }) {
     const email = `${newUser.username}@mycircuitlive.ct.ws`;
     const fullName = `${newUser.name} ${newUser.lastname}`.trim();
     
+    const method = editingUserId ? 'PUT' : 'POST';
+    const payload = { name: fullName, email, role: newUser.role, password: newUser.password };
+    if (editingUserId) payload.id = editingUserId;
+
     fetch('/api/users.php', {
-       method: 'POST',
+       method,
        headers: { 'Content-Type': 'application/json' },
-       body: JSON.stringify({ name: fullName, email, role: newUser.role, password: newUser.password })
+       body: JSON.stringify(payload)
     })
     .then(res => res.json())
     .then(data => {
        if (data.success) {
           setIsUserModalOpen(false);
+          setEditingUserId(null);
           setNewUser({ name: '', lastname: '', username: '', role: 'visualizador', password: '' });
           fetchUsers();
        } else {
-          alert(data.error || "Error creando usuario");
+          alert(data.error || "Error guardando usuario");
        }
     });
+  };
+
+  const openEditModal = (user) => {
+     const names = user.name.split(' ');
+     const lastname = names.slice(1).join(' ');
+     const name = names[0];
+     const username = user.email.split('@')[0];
+     
+     setNewUser({ name, lastname, username, role: user.role, password: '' });
+     setEditingUserId(user.id);
+     setIsUserModalOpen(true);
   };
 
   const handleDeleteUser = (id) => {
@@ -662,7 +679,7 @@ export default function AdminPanel({ onLogout }) {
                       <h2 className="text-white font-bold text-lg">Gestión de Usuarios App / Admin</h2>
                       <p className="text-xs text-gray-400 mt-1">Control de accesos y roles (RBAC)</p>
                    </div>
-                   <button onClick={() => setIsUserModalOpen(true)} className="bg-[#e10600] hover:bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase flex items-center shadow">
+                   <button onClick={() => { setEditingUserId(null); setNewUser({ name: '', lastname: '', username: '', role: 'visualizador', password: '' }); setIsUserModalOpen(true); }} className="bg-[#e10600] hover:bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase flex items-center shadow">
                       <Plus size={16} className="mr-2"/> Nuevo Usuario
                    </button>
                 </div>
@@ -695,6 +712,11 @@ export default function AdminPanel({ onLogout }) {
                                    </span>
                                 </td>
                                 <td className="px-6 py-4 flex gap-3">
+                                   {currentUserRole === 'master' && (
+                                       <button className="text-blue-400 hover:text-blue-300 transition" onClick={() => openEditModal(u)}>
+                                          <Edit size={16}/>
+                                       </button>
+                                   )}
                                    <button className={`transition ${canDelete ? 'text-red-400 hover:text-red-300' : 'text-gray-600 cursor-not-allowed'}`} disabled={!canDelete} onClick={() => handleDeleteUser(u.id)}>
                                       <Minus size={16}/>
                                    </button>
@@ -711,7 +733,7 @@ export default function AdminPanel({ onLogout }) {
                    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in">
                       <div className="bg-[#1e1e2d] border border-[#323248] rounded-2xl w-full max-w-md shadow-2xl relative overflow-hidden flex flex-col">
                          <div className="p-6 border-b border-[#323248] flex justify-between items-center bg-[#131620]">
-                            <h3 className="text-white font-bold text-lg"><Layers className="inline mr-2 text-[#e10600]"/> Crear Usuario</h3>
+                            <h3 className="text-white font-bold text-lg"><Layers className="inline mr-2 text-[#e10600]"/> {editingUserId ? 'Editar Usuario' : 'Crear Usuario'}</h3>
                             <button onClick={() => setIsUserModalOpen(false)} className="text-gray-400 hover:text-white"><X size={20}/></button>
                          </div>
                          
@@ -755,8 +777,8 @@ export default function AdminPanel({ onLogout }) {
                                </div>
 
                                <div>
-                                  <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Contraseña Acceso</label>
-                                  <input required type="password" value={newUser.password} onChange={e => setNewUser({...newUser, password: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600]" placeholder="••••••••"/>
+                                  <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Contraseña Acceso {editingUserId && '(Opcional)'}</label>
+                                  <input required={!editingUserId} type="password" value={newUser.password} onChange={e => setNewUser({...newUser, password: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600]" placeholder={editingUserId ? "Dejar en blanco para mantener actual" : "••••••••"}/>
                                </div>
 
                                <div>
@@ -770,7 +792,7 @@ export default function AdminPanel({ onLogout }) {
                                </div>
 
                                <button type="submit" className="w-full bg-[#e10600] hover:bg-red-600 text-white font-bold py-3 mt-4 rounded-lg shadow-[0_4px_16px_rgba(225,6,0,0.3)] transition transform hover:-translate-y-0.5">
-                                  Registrar Cuenta Segura
+                                  {editingUserId ? 'Guardar Cambios' : 'Registrar Cuenta Segura'}
                                </button>
                             </form>
                          </div>
