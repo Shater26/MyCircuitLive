@@ -37,6 +37,7 @@ export default function AdminPanel({ onLogout }) {
   const [users, setUsers] = useState([]);
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
   const [editingUserId, setEditingUserId] = useState(null);
+  const [showMasterErrorModal, setShowMasterErrorModal] = useState(false);
   const [newUser, setNewUser] = useState({ name: '', lastname: '', username: '', role: 'visualizador', password: '' });
 
   // Fetch users continuously (or on mount)
@@ -92,6 +93,11 @@ export default function AdminPanel({ onLogout }) {
   };
 
   const handleDeleteUser = (id) => {
+    if (id === "1" || id === 1) {
+       setShowMasterErrorModal(true);
+       return;
+    }
+
     if (confirm('¿Seguro que quieres eliminar este usuario permanentemente?')) {
        fetch(`/api/users.php?id=${id}`, { method: 'DELETE' })
          .then(res => res.json())
@@ -481,6 +487,38 @@ export default function AdminPanel({ onLogout }) {
                       <p className="text-[10px] text-gray-400">Edita coordenadas y metadatos de las ubicaciones del mapa nativo.</p>
                   </div>
                  )}
+                 
+                 {/* CUSTOM MASTER ERROR MODAL */}
+                 {showMasterErrorModal && (
+                    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 shadow-2xl">
+                       <div className="bg-[#1b1b29] w-full max-w-sm border-2 border-red-600 shadow-2xl relative">
+                          <div className="bg-red-600 px-4 py-2 flex justify-between items-center text-white font-bold text-sm tracking-widest shadow-md">
+                             <div className="flex items-center gap-2">
+                                <AlertTriangle size={16} className="text-white"/>
+                                FATAL ERROR
+                             </div>
+                             <button onClick={() => setShowMasterErrorModal(false)} className="hover:bg-red-800 p-1"><X size={16}/></button>
+                          </div>
+                          
+                          <div className="p-6 bg-[#1b1b29] flex gap-4 mt-2">
+                             <div className="text-red-500 shrink-0 mt-1">
+                                <X size={40} className="border-4 border-red-500 rounded-full p-1" />
+                             </div>
+                             <div>
+                                <p className="text-white text-sm font-medium leading-relaxed">
+                                   Superuser account cannot be deleted, it will delete the main security group of the domain tree.
+                                </p>
+                             </div>
+                          </div>
+                          
+                          <div className="bg-[#131620] px-4 py-3 flex justify-end border-t border-[#323248]">
+                             <button onClick={() => setShowMasterErrorModal(false)} className="bg-[#e10600] hover:bg-red-700 text-white px-8 py-1.5 font-bold shadow-md text-sm transition">
+                                Aceptar
+                             </button>
+                          </div>
+                       </div>
+                    </div>
+                 )}
               </div>
 
               {/* Map Container */}
@@ -738,21 +776,25 @@ export default function AdminPanel({ onLogout }) {
                          </div>
                          
                          <div className="p-6 overflow-y-auto">
-                            {/* Fake SSO Buttons */}
-                            <div className="flex gap-3 mb-6">
-                               <button type="button" className="flex-1 bg-white hover:bg-gray-100 text-black font-bold py-2.5 rounded-lg text-xs flex items-center justify-center transition border border-gray-300">
-                                  <img src="https://www.svgrepo.com/show/475656/google-color.svg" className="w-4 h-4 mr-2" alt="G" /> Google
-                               </button>
-                               <button type="button" className="flex-1 bg-[#2F2F2F] hover:bg-[#3F3F3F] text-white font-bold py-2.5 rounded-lg text-xs flex items-center justify-center transition border border-[#4F4F4F]">
-                                  <img src="https://www.svgrepo.com/show/303108/microsoft-4-logo.svg" className="w-4 h-4 mr-2" alt="M" /> Microsoft
-                               </button>
-                            </div>
+                            {/* Fake SSO Buttons - Solo en creación, no en edición */}
+                            {!editingUserId && (
+                                <>
+                                   <div className="flex gap-3 mb-6">
+                                      <button type="button" className="flex-1 bg-white hover:bg-gray-100 text-black font-bold py-2.5 rounded-lg text-xs flex items-center justify-center transition border border-gray-300">
+                                         <img src="https://www.svgrepo.com/show/475656/google-color.svg" className="w-4 h-4 mr-2" alt="G" /> Google
+                                      </button>
+                                      <button type="button" className="flex-1 bg-[#2F2F2F] hover:bg-[#3F3F3F] text-white font-bold py-2.5 rounded-lg text-xs flex items-center justify-center transition border border-[#4F4F4F]">
+                                         <img src="https://www.svgrepo.com/show/303108/microsoft-4-logo.svg" className="w-4 h-4 mr-2" alt="M" /> Microsoft
+                                      </button>
+                                   </div>
 
-                            <div className="flex items-center gap-4 mb-6">
-                               <div className="h-px bg-[#323248] flex-1"></div>
-                               <span className="text-xs text-gray-500 font-bold uppercase tracking-widest">Creación Local</span>
-                               <div className="h-px bg-[#323248] flex-1"></div>
-                            </div>
+                                   <div className="flex items-center gap-4 mb-6">
+                                      <div className="h-px bg-[#323248] flex-1"></div>
+                                      <span className="text-xs text-gray-500 font-bold uppercase tracking-widest">Creación Local</span>
+                                      <div className="h-px bg-[#323248] flex-1"></div>
+                                   </div>
+                                </>
+                            )}
 
                             <form onSubmit={handleCreateUser} className="space-y-4">
                                <div className="grid grid-cols-2 gap-4">
@@ -762,7 +804,7 @@ export default function AdminPanel({ onLogout }) {
                                   </div>
                                   <div>
                                      <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Apellidos</label>
-                                     <input required type="text" value={newUser.lastname} onChange={e => setNewUser({...newUser, lastname: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600]" placeholder="Alonso"/>
+                                     <input type="text" value={newUser.lastname} onChange={e => setNewUser({...newUser, lastname: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600]" placeholder="Alonso"/>
                                   </div>
                                </div>
 
@@ -784,15 +826,14 @@ export default function AdminPanel({ onLogout }) {
                                <div>
                                   <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Rol de Operaciones</label>
                                   <select value={newUser.role} onChange={e => setNewUser({...newUser, role: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600] cursor-pointer appearance-none">
-                                     {currentUserRole === 'master' && <option value="master">Master (Control Total)</option>}
-                                     <option value="admin">Administrador (Puede crear Staff)</option>
-                                     <option value="staff">Staff (Edición libre, no crea usuarios)</option>
-                                     <option value="visualizador">Visualizador (Solo lectura externa)</option>
+                                     <option value="admin">Administrador</option>
+                                     <option value="staff">Staff</option>
+                                     <option value="visualizador">Visualizador</option>
                                   </select>
                                </div>
 
                                <button type="submit" className="w-full bg-[#e10600] hover:bg-red-600 text-white font-bold py-3 mt-4 rounded-lg shadow-[0_4px_16px_rgba(225,6,0,0.3)] transition transform hover:-translate-y-0.5">
-                                  {editingUserId ? 'Guardar Cambios' : 'Registrar Cuenta Segura'}
+                                  {editingUserId ? 'Guardar Cambios' : 'Crear Cuenta'}
                                </button>
                             </form>
                          </div>
