@@ -8,16 +8,10 @@ import { NavLiveIcon } from './NavLiveIcon';
 import { NavCircuitIcon } from './NavCircuitIcon';
 import { NavAccountIcon } from './NavAccountIcon';
 import LiveMap from './LiveMap';
-<<<<<<< HEAD
 import AdminPanel from './AdminPanel';
 
 export default function App() {
   const [isAdminView, setIsAdminView] = useState(window.location.pathname.startsWith('/admin'));
-  
-=======
-
-export default function App() {
->>>>>>> 9ccfe1820fd95432ba8c68d260a8d71e10a12034
   const [toast, setToast] = useState({ show: false, message: '' });
   const [activeTab, setActiveTab] = useState('home'); 
   const [detailSubTab, setDetailSubTab] = useState('sobre_evento');
@@ -123,7 +117,6 @@ export default function App() {
     }
   ];
 
-<<<<<<< HEAD
   if (isAdminView) {
     return (
       <AdminPanel onLogout={() => {
@@ -132,9 +125,6 @@ export default function App() {
       }} />
     );
   }
-
-=======
->>>>>>> 9ccfe1820fd95432ba8c68d260a8d71e10a12034
   return (
     <div className="min-h-screen bg-[#131620] flex flex-col items-center font-sans selection:bg-red-500/30">
       

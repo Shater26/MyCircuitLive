@@ -4,24 +4,22 @@ require 'db.php';
 
 echo "Empezando setup de la base de datos...<br>";
 
-// 1. Tabla de Usuarios (Administradores)
-$sqlUsers = "CREATE TABLE IF NOT EXISTS users (
+$pdo->exec("DROP TABLE IF EXISTS users");
+$sqlUsers = "CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(50) NOT NULL UNIQUE,
+    name VARCHAR(150),
+    email VARCHAR(150) NOT NULL UNIQUE,
+    role ENUM('master', 'admin', 'staff', 'visualizador') DEFAULT 'visualizador',
     password VARCHAR(255) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 )";
 $pdo->exec($sqlUsers);
-echo "Tabla 'users' comprobada/creada.<br>";
+echo "Tabla 'users' recreada con el nuevo sistema de Roles RBAC.<br>";
 
-// Insertar admin por defecto si no existe (pass: admin123)
-$stmt = $pdo->prepare("SELECT id FROM users WHERE username = 'admin'");
-$stmt->execute();
-if ($stmt->rowCount() == 0) {
-    $hash = password_hash('admin123', PASSWORD_DEFAULT);
-    $pdo->exec("INSERT INTO users (username, password) VALUES ('admin', '$hash')");
-    echo "Usuario admin por defecto creado.<br>";
-}
+// Insertar master admin por defecto
+$hash = password_hash('admin123', PASSWORD_DEFAULT);
+$pdo->exec("INSERT INTO users (name, email, role, password) VALUES ('Admin Principal', 'master@mycircuitlive.ct.ws', 'master', '$hash')");
+echo "Usuario master por defecto creado (master@mycircuitlive.ct.ws / admin123).<br>";
 
 // 2. Tabla de POIs
 $sqlPois = "CREATE TABLE IF NOT EXISTS pois (

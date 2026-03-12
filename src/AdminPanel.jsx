@@ -24,14 +24,66 @@ export default function AdminPanel({ onLogout }) {
   const madridTimeStr = madridFormatter.format(currentTime);
   const timeParts = madridTimeStr.split(':');
 
-  // RBAC Roles & Users State
-  const currentUserRole = 'admin'; // admin | seguridad | staff | visualizador
-  const [users, setUsers] = useState([
-    { id: 1, name: 'Admin Principal', role: 'admin', email: 'admin@circuit.com' },
-    { id: 2, name: 'Jefe Seguridad', role: 'seguridad', email: 'sec_chief@circuit.com' },
-    { id: 3, name: 'Staff Puerta 3', role: 'staff', email: 'puerta3@circuit.com' },
-    { id: 4, name: 'Monitor Visor', role: 'visualizador', email: 'monitor@circuit.com' },
-  ]);
+  // Auth State
+  const [isAuthenticated, setIsAuthenticated] = useState(() => localStorage.getItem('admin_auth') === 'true');
+  const [currentUserRole, setCurrentUserRole] = useState(() => localStorage.getItem('admin_role') || 'visualizador');
+  const [currentUserName, setCurrentUserName] = useState(() => localStorage.getItem('admin_name') || 'Invitado');
+  
+  // Login Form
+  const [loginForm, setLoginForm] = useState({ username: '', password: '' });
+  const [loginError, setLoginError] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  const [users, setUsers] = useState([]);
+  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [newUser, setNewUser] = useState({ name: '', lastname: '', username: '', role: 'visualizador', password: '' });
+
+  // Fetch users continuously (or on mount)
+  const fetchUsers = () => {
+    fetch('http://mycircuitlive.ct.ws/api/users.php')
+      .then(res => res.json())
+      .then(data => {
+         if (!data.error) setUsers(data);
+      })
+      .catch(console.error);
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const handleCreateUser = (e) => {
+    e.preventDefault();
+    const email = `${newUser.username}@mycircuitlive.ct.ws`;
+    const fullName = `${newUser.name} ${newUser.lastname}`.trim();
+    
+    fetch('http://mycircuitlive.ct.ws/api/users.php', {
+       method: 'POST',
+       headers: { 'Content-Type': 'application/json' },
+       body: JSON.stringify({ name: fullName, email, role: newUser.role, password: newUser.password })
+    })
+    .then(res => res.json())
+    .then(data => {
+       if (data.success) {
+          setIsUserModalOpen(false);
+          setNewUser({ name: '', lastname: '', username: '', role: 'visualizador', password: '' });
+          fetchUsers();
+       } else {
+          alert(data.error || "Error creando usuario");
+       }
+    });
+  };
+
+  const handleDeleteUser = (id) => {
+    if (confirm('¿Seguro que quieres eliminar este usuario permanentemente?')) {
+       fetch(`http://mycircuitlive.ct.ws/api/users.php?id=${id}`, { method: 'DELETE' })
+         .then(res => res.json())
+         .then(data => {
+            if (data.success) fetchUsers();
+            else alert(data.error);
+         });
+    }
+  };
 
   // Map & POI State
   const [adminPois, setAdminPois] = useState(() => {
@@ -48,11 +100,107 @@ export default function AdminPanel({ onLogout }) {
      alert('Distribución guardada correctamente.');
   };
 
+  // Handle real logout
+  const handleRealLogout = () => {
+     localStorage.removeItem('admin_auth');
+     localStorage.removeItem('admin_role');
+     localStorage.removeItem('admin_name');
+     setIsAuthenticated(false);
+     onLogout();
+  };
+
   const pendingAlerts = [
     { id: 1, type: 'SOS Crítico', location: 'Tribuna A, Sector 4', details: 'Usuario reporta síntomas de golpe de calor', time: 'Hace 2m', color: 'red' },
     { id: 2, type: 'Congestión', location: 'Puerta 12', details: 'Capacidad excede 95%. Sugiere redirigir', time: 'Hace 8m', color: 'orange' },
     { id: 3, type: 'SOS Crítico', location: 'Zona Merchandising 3', details: 'Niño perdido reportado', time: 'Hace 22m', color: 'red' }
   ];
+
+  // LOGIN SCREEN
+  if (!isAuthenticated) {
+     return (
+        <div className="bg-black text-[#a1a5b7] font-sans h-screen flex flex-col items-center justify-center relative overflow-hidden">
+           <div className="absolute top-8 left-8 bg-white p-2">
+              <img src="/logocircuit.svg" alt="Circuit Logo" className="h-10 sm:h-14 w-auto" onError={(e) => {
+                 e.target.style.display = 'none';
+                 e.target.parentNode.innerHTML = '<span class="text-black font-black italic text-xl">CIRCUIT CATALUNYA</span>';
+              }} />
+           </div>
+           
+           <div className="bg-[#808080] w-[90%] max-w-md p-10 shadow-2xl relative">
+              <h2 className="text-[#ff0000] font-black text-[32px] text-center leading-none">Log in</h2>
+              <p className="text-[#ff0000] text-center text-sm font-semibold mb-8">Acceda con sus claves corporativas</p>
+              
+              <form onSubmit={e => {
+                 e.preventDefault();
+                 setIsLoggingIn(true);
+                 setLoginError('');
+                 const email = `${loginForm.username}@mycircuitlive.ct.ws`;
+                 fetch('http://mycircuitlive.ct.ws/api/auth.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password: loginForm.password })
+                 })
+                 .then(res => res.json())
+                 .then(data => {
+                    setIsLoggingIn(false);
+                    if (data.success) {
+                       localStorage.setItem('admin_auth', 'true');
+                       localStorage.setItem('admin_role', data.user.role);
+                       localStorage.setItem('admin_name', data.user.name);
+                       setCurrentUserRole(data.user.role);
+                       setCurrentUserName(data.user.name);
+                       setIsAuthenticated(true);
+                    } else {
+                       setLoginError(data.error || 'Credenciales inválidas');
+                    }
+                 })
+                 .catch(err => {
+                    setIsLoggingIn(false);
+                    setLoginError('Error de red. Asegúrate de compilar y subir a pro.');
+                 });
+              }} className="space-y-6">
+                 <div>
+                    <label className="block text-[#ff0000] text-sm mb-1">Usuario</label>
+                    <div className="flex border-[3px] border-[#ff0000]">
+                       <input 
+                         required 
+                         type="text" 
+                         value={loginForm.username} 
+                         onChange={e => setLoginForm({...loginForm, username: e.target.value.toLowerCase().replace(/\s+/g, '')})} 
+                         className="w-full bg-[#808080] text-black px-3 py-2 outline-none font-medium placeholder-gray-500" 
+                         placeholder="user173"
+                       />
+                       <div className="bg-[#ff0000] text-black text-[12px] sm:text-sm px-2 sm:px-3 py-2 flex items-center border-l-[3px] border-[#ff0000]">
+                          @mycircuitlive.ct.ws
+                       </div>
+                    </div>
+                 </div>
+                 
+                 <div>
+                    <label className="block text-[#ff0000] text-sm mb-1">Contraseña</label>
+                    <input 
+                      required 
+                      type="password" 
+                      value={loginForm.password} 
+                      onChange={e => setLoginForm({...loginForm, password: e.target.value})} 
+                      className="w-full bg-[#808080] text-black border-[3px] border-[#ff0000] px-3 py-2 outline-none font-medium placeholder-gray-500" 
+                      placeholder="834ifh9j9zo@44@#€"
+                    />
+                 </div>
+                 
+                 {loginError && <p className="text-black font-bold text-xs text-center bg-red-400 p-2">{loginError}</p>}
+                 
+                 {/* Invisible submit but functional for entering */}
+                 <button type="submit" disabled={isLoggingIn} className="w-full h-1 opacity-0 overflow-hidden m-0 p-0 shadow-none">Ingresar</button>
+              </form>
+           </div>
+           
+           <div className="absolute bottom-6 right-6 bg-white px-3 py-1 text-black text-[11px] font-bold">
+              A-GPL 3.0 ITICBCN - Fernando Afonso
+           </div>
+        </div>
+     );
+  }
 
   return (
     <div className="bg-[#131620] text-[#a1a5b7] font-sans h-screen flex overflow-hidden">
@@ -85,7 +233,7 @@ export default function AdminPanel({ onLogout }) {
             <span className="ml-auto bg-[#e10600] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-[0_0_8px_rgba(225,6,0,0.4)] animate-pulse">3</span>
           </button>
 
-          {currentUserRole === 'admin' && (
+          {(currentUserRole === 'master' || currentUserRole === 'admin') && (
              <button onClick={() => setActiveTab('users')} className={`w-full text-left flex items-center px-6 py-3.5 text-sm font-medium transition-all duration-200 border-l-4 ${activeTab === 'users' ? 'text-white bg-[#2b2b40]/50 border-[#e10600]' : 'border-transparent hover:text-white hover:bg-[#2b2b40]/30'}`}>
                <Users size={18} className="mr-3 opacity-70" /> Gestión de Usuarios
              </button>
@@ -98,10 +246,10 @@ export default function AdminPanel({ onLogout }) {
               A
             </div>
             <div className="ml-3">
-              <p className="text-xs text-white font-bold leading-tight">Admin Principal</p>
+              <p className="text-xs text-white font-bold leading-tight">{currentUserName}</p>
               <p className="text-[10px] mt-0.5 uppercase text-[#e10600] font-bold">{currentUserRole}</p>
             </div>
-            <button onClick={onLogout} className="ml-auto w-8 h-8 rounded-lg bg-[#131620] border border-[#323248] flex items-center justify-center hover:text-[#e10600] transition">
+            <button onClick={handleRealLogout} className="ml-auto w-8 h-8 rounded-lg bg-[#131620] border border-[#323248] flex items-center justify-center hover:text-[#e10600] transition">
               <Power size={14} />
             </button>
           </div>
@@ -464,7 +612,7 @@ export default function AdminPanel({ onLogout }) {
                  <div className="bg-[#1e1e2d] border border-[#323248] rounded-xl p-4">
                     <div className="flex justify-between items-center mb-4 border-b border-[#323248] pb-4">
                       <h3 className="text-[#e10600] font-bold text-sm uppercase flex items-center"><span className="w-2 h-2 bg-[#e10600] rounded-full animate-pulse mr-2"></span> Protocolo Emergencia</h3>
-                      <button className="bg-green-500/10 text-green-500 border border-green-500/30 px-6 py-2 rounded-lg text-xs font-bold uppercase flex items-center hover:bg-green-500 hover:text-white transition">
+                      <button className={`px-6 py-2 rounded-lg text-xs font-bold uppercase flex items-center transition ${currentUserRole === 'visualizador' ? 'bg-gray-500/10 text-gray-500 border border-gray-500/30 cursor-not-allowed' : 'bg-green-500/10 text-green-500 border border-green-500/30 hover:bg-green-500 hover:text-white'}`} disabled={currentUserRole === 'visualizador'}>
                         <CheckCircle size={14} className="mr-2" /> Marcar Resuelto
                       </button>
                     </div>
@@ -485,14 +633,14 @@ export default function AdminPanel({ onLogout }) {
           )}
 
           {/* ================= USERS CRUD ================= */}
-          {activeTab === 'users' && currentUserRole === 'admin' && (
+          {activeTab === 'users' && (currentUserRole === 'master' || currentUserRole === 'admin') && (
              <div className="animate-in fade-in h-full bg-[#1e1e2d] border border-[#323248] rounded-xl p-6 lg:min-h-[700px]">
                 <div className="flex justify-between items-center mb-6">
                    <div>
                       <h2 className="text-white font-bold text-lg">Gestión de Usuarios App / Admin</h2>
                       <p className="text-xs text-gray-400 mt-1">Control de accesos y roles (RBAC)</p>
                    </div>
-                   <button className="bg-[#e10600] hover:bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase flex items-center shadow">
+                   <button onClick={() => setIsUserModalOpen(true)} className="bg-[#e10600] hover:bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase flex items-center shadow">
                       <Plus size={16} className="mr-2"/> Nuevo Usuario
                    </button>
                 </div>
@@ -502,35 +650,111 @@ export default function AdminPanel({ onLogout }) {
                       <thead className="bg-[#2b2b40]/30 text-[10px] uppercase font-bold text-white border-b border-[#323248]">
                          <tr>
                             <th className="px-6 py-4">Usuario</th>
-                            <th className="px-6 py-4">Email</th>
-                            <th className="px-6 py-4">Rol</th>
+                            <th className="px-6 py-4">Correo Local</th>
+                            <th className="px-6 py-4">Rol Asignado</th>
                             <th className="px-6 py-4">Acciones</th>
                          </tr>
                       </thead>
                       <tbody>
-                         {users.map(u => (
-                            <tr key={u.id} className="border-b border-[#323248]/50 hover:bg-[#2b2b40]/20">
-                               <td className="px-6 py-4 font-bold text-white">{u.name}</td>
-                               <td className="px-6 py-4">{u.email}</td>
-                               <td className="px-6 py-4">
-                                  <span className={`px-2 py-1 rounded text-[10px] uppercase font-bold tracking-wider ${
-                                     u.role === 'admin' ? 'bg-purple-500/20 text-purple-400' :
-                                     u.role === 'seguridad' ? 'bg-red-500/20 text-red-400' :
-                                     u.role === 'staff' ? 'bg-blue-500/20 text-blue-400' :
-                                     'bg-gray-500/20 text-gray-400'
-                                  }`}>
-                                     {u.role}
-                                  </span>
-                               </td>
-                               <td className="px-6 py-4 flex gap-3">
-                                  <button className="text-blue-400 hover:text-blue-300"><Edit3 size={16}/></button>
-                                  {u.role !== 'admin' && <button className="text-red-400 hover:text-red-300"><Minus size={16}/></button>}
-                               </td>
-                            </tr>
-                         ))}
+                         {users.map(u => {
+                            const canDelete = currentUserRole === 'master' || (currentUserRole === 'admin' && u.role !== 'master' && u.role !== 'admin');
+                            return (
+                             <tr key={u.id} className="border-b border-[#323248]/50 hover:bg-[#2b2b40]/20">
+                                <td className="px-6 py-4 font-bold text-white">{u.name}</td>
+                                <td className="px-6 py-4 text-xs">{u.email}</td>
+                                <td className="px-6 py-4">
+                                   <span className={`px-2 py-1 rounded text-[10px] uppercase font-bold tracking-wider ${
+                                      u.role === 'master' ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/30' :
+                                      u.role === 'admin' ? 'bg-purple-500/20 text-purple-400' :
+                                      u.role === 'staff' ? 'bg-blue-500/20 text-blue-400' :
+                                      'bg-gray-500/20 text-gray-400'
+                                   }`}>
+                                      {u.role}
+                                   </span>
+                                </td>
+                                <td className="px-6 py-4 flex gap-3">
+                                   <button className={`transition ${canDelete ? 'text-red-400 hover:text-red-300' : 'text-gray-600 cursor-not-allowed'}`} disabled={!canDelete} onClick={() => handleDeleteUser(u.id)}>
+                                      <Minus size={16}/>
+                                   </button>
+                                </td>
+                             </tr>
+                            );
+                         })}
                       </tbody>
                    </table>
                 </div>
+
+                {/* MODAL NUEVO USUARIO */}
+                {isUserModalOpen && (
+                   <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in">
+                      <div className="bg-[#1e1e2d] border border-[#323248] rounded-2xl w-full max-w-md shadow-2xl relative overflow-hidden flex flex-col">
+                         <div className="p-6 border-b border-[#323248] flex justify-between items-center bg-[#131620]">
+                            <h3 className="text-white font-bold text-lg"><Layers className="inline mr-2 text-[#e10600]"/> Crear Usuario</h3>
+                            <button onClick={() => setIsUserModalOpen(false)} className="text-gray-400 hover:text-white"><X size={20}/></button>
+                         </div>
+                         
+                         <div className="p-6 overflow-y-auto">
+                            {/* Fake SSO Buttons */}
+                            <div className="flex gap-3 mb-6">
+                               <button type="button" className="flex-1 bg-white hover:bg-gray-100 text-black font-bold py-2.5 rounded-lg text-xs flex items-center justify-center transition border border-gray-300">
+                                  <img src="https://www.svgrepo.com/show/475656/google-color.svg" className="w-4 h-4 mr-2" alt="G" /> Google
+                               </button>
+                               <button type="button" className="flex-1 bg-[#2F2F2F] hover:bg-[#3F3F3F] text-white font-bold py-2.5 rounded-lg text-xs flex items-center justify-center transition border border-[#4F4F4F]">
+                                  <img src="https://www.svgrepo.com/show/303108/microsoft-4-logo.svg" className="w-4 h-4 mr-2" alt="M" /> Microsoft
+                               </button>
+                            </div>
+
+                            <div className="flex items-center gap-4 mb-6">
+                               <div className="h-px bg-[#323248] flex-1"></div>
+                               <span className="text-xs text-gray-500 font-bold uppercase tracking-widest">Creación Local</span>
+                               <div className="h-px bg-[#323248] flex-1"></div>
+                            </div>
+
+                            <form onSubmit={handleCreateUser} className="space-y-4">
+                               <div className="grid grid-cols-2 gap-4">
+                                  <div>
+                                     <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Nombre</label>
+                                     <input required type="text" value={newUser.name} onChange={e => setNewUser({...newUser, name: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600]" placeholder="Fernando"/>
+                                  </div>
+                                  <div>
+                                     <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Apellidos</label>
+                                     <input required type="text" value={newUser.lastname} onChange={e => setNewUser({...newUser, lastname: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600]" placeholder="Alonso"/>
+                                  </div>
+                               </div>
+
+                               <div>
+                                  <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Nombre de Usuario (Login)</label>
+                                  <div className="flex bg-[#131620] border border-[#323248] rounded-lg overflow-hidden focus-within:border-[#e10600]">
+                                     <input required type="text" value={newUser.username} onChange={e => setNewUser({...newUser, username: e.target.value.toLowerCase().replace(/\s+/g, '')})} className="w-full bg-transparent px-3 py-2.5 text-sm text-white focus:outline-none border-none" placeholder="user172"/>
+                                     <div className="bg-[#2b2b40] px-3 py-2.5 text-xs text-gray-400 font-medium flex items-center select-none border-l border-[#323248]">
+                                        @mycircuitlive.ct.ws
+                                     </div>
+                                  </div>
+                               </div>
+
+                               <div>
+                                  <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Contraseña Acceso</label>
+                                  <input required type="password" value={newUser.password} onChange={e => setNewUser({...newUser, password: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600]" placeholder="••••••••"/>
+                               </div>
+
+                               <div>
+                                  <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Rol de Operaciones</label>
+                                  <select value={newUser.role} onChange={e => setNewUser({...newUser, role: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600] cursor-pointer appearance-none">
+                                     {currentUserRole === 'master' && <option value="master">Master (Control Total)</option>}
+                                     <option value="admin">Administrador (Puede crear Staff)</option>
+                                     <option value="staff">Staff (Edición libre, no crea usuarios)</option>
+                                     <option value="visualizador">Visualizador (Solo lectura externa)</option>
+                                  </select>
+                               </div>
+
+                               <button type="submit" className="w-full bg-[#e10600] hover:bg-red-600 text-white font-bold py-3 mt-4 rounded-lg shadow-[0_4px_16px_rgba(225,6,0,0.3)] transition transform hover:-translate-y-0.5">
+                                  Registrar Cuenta Segura
+                               </button>
+                            </form>
+                         </div>
+                      </div>
+                   </div>
+                )}
              </div>
           )}
 
