@@ -40,7 +40,7 @@ export default function AdminPanel({ onLogout }) {
 
   // Fetch users continuously (or on mount)
   const fetchUsers = () => {
-    fetch('http://mycircuitlive.ct.ws/api/users.php')
+    fetch('/api/users.php')
       .then(res => res.json())
       .then(data => {
          if (!data.error) setUsers(data);
@@ -57,7 +57,7 @@ export default function AdminPanel({ onLogout }) {
     const email = `${newUser.username}@mycircuitlive.ct.ws`;
     const fullName = `${newUser.name} ${newUser.lastname}`.trim();
     
-    fetch('http://mycircuitlive.ct.ws/api/users.php', {
+    fetch('/api/users.php', {
        method: 'POST',
        headers: { 'Content-Type': 'application/json' },
        body: JSON.stringify({ name: fullName, email, role: newUser.role, password: newUser.password })
@@ -76,7 +76,7 @@ export default function AdminPanel({ onLogout }) {
 
   const handleDeleteUser = (id) => {
     if (confirm('¿Seguro que quieres eliminar este usuario permanentemente?')) {
-       fetch(`http://mycircuitlive.ct.ws/api/users.php?id=${id}`, { method: 'DELETE' })
+       fetch(`/api/users.php?id=${id}`, { method: 'DELETE' })
          .then(res => res.json())
          .then(data => {
             if (data.success) fetchUsers();
@@ -141,7 +141,7 @@ export default function AdminPanel({ onLogout }) {
                  setIsLoggingIn(true);
                  setLoginError('');
                  const email = `${loginForm.username}@mycircuitlive.ct.ws`;
-                 fetch('http://mycircuitlive.ct.ws/api/auth.php', {
+                 fetch('/api/auth.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email, password: loginForm.password })
