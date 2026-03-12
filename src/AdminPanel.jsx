@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Layers, PieChart, ShieldAlert, Map as MapIcon, Users, Search, Bell, TrendingUp, Clock, TrafficCone, Radio, CheckCircle, Crosshair, Plus, Minus, Power, Smartphone, BotMessageSquare, Save, Edit3, MapPin, Grid, ToggleRight, ToggleLeft } from 'lucide-react';
+import { Layers, PieChart, ShieldAlert, Map as MapIcon, Users, Search, Bell, TrendingUp, Clock, TrafficCone, Radio, CheckCircle, Crosshair, Plus, Minus, Power, Smartphone, BotMessageSquare, Save, Edit3, MapPin, Grid, ToggleRight, ToggleLeft, AlertTriangle } from 'lucide-react';
 import Map, { Marker, Source, Layer } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { NavCircuitIcon } from './NavCircuitIcon';
@@ -118,17 +118,23 @@ export default function AdminPanel({ onLogout }) {
   // LOGIN SCREEN
   if (!isAuthenticated) {
      return (
-        <div className="bg-black text-[#a1a5b7] font-sans h-screen flex flex-col items-center justify-center relative overflow-hidden">
-           <div className="absolute top-8 left-8 bg-white p-2">
-              <img src="/logocircuit.svg" alt="Circuit Logo" className="h-10 sm:h-14 w-auto" onError={(e) => {
+        <div className="bg-[#131620] text-[#a1a5b7] font-sans h-screen flex flex-col items-center justify-center relative overflow-hidden">
+           {/* Background decorative elements */}
+           <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[#e10600] rounded-full mix-blend-multiply filter blur-[150px] opacity-20"></div>
+           <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[#e10600] rounded-full mix-blend-multiply filter blur-[150px] opacity-10"></div>
+
+           <div className="absolute top-8 left-8">
+              <img src="/logocircuit.svg" alt="Circuit Logo" className="h-10 sm:h-12 w-auto" onError={(e) => {
                  e.target.style.display = 'none';
-                 e.target.parentNode.innerHTML = '<span class="text-black font-black italic text-xl">CIRCUIT CATALUNYA</span>';
+                 e.target.parentNode.innerHTML = '<span class="text-white font-black italic text-xl tracking-tighter">CIRCUIT<span class="text-[#e10600]">CATALUNYA</span></span>';
               }} />
            </div>
            
-           <div className="bg-[#808080] w-[90%] max-w-md p-10 shadow-2xl relative">
-              <h2 className="text-[#ff0000] font-black text-[32px] text-center leading-none">Log in</h2>
-              <p className="text-[#ff0000] text-center text-sm font-semibold mb-8">Acceda con sus claves corporativas</p>
+           <div className="bg-[#1b1b29] w-[90%] max-w-md p-8 sm:p-10 rounded-2xl shadow-2xl border border-[#2B2B40] relative z-10 flex flex-col">
+              <div className="mb-8 text-center">
+                 <h2 className="text-white font-black text-3xl mb-2">Acceso Admin</h2>
+                 <p className="text-[#a1a5b7] text-sm font-medium">Inicie sesión con sus credenciales corporativas</p>
+              </div>
               
               <form onSubmit={e => {
                  e.preventDefault();
@@ -158,44 +164,60 @@ export default function AdminPanel({ onLogout }) {
                     setIsLoggingIn(false);
                     setLoginError('Error de red. Asegúrate de compilar y subir a pro.');
                  });
-              }} className="space-y-6">
+              }} className="space-y-5 flex-1">
                  <div>
-                    <label className="block text-[#ff0000] text-sm mb-1">Usuario</label>
-                    <div className="flex border-[3px] border-[#ff0000]">
+                    <label className="block text-[#a1a5b7] text-xs font-bold mb-2 uppercase tracking-wider">Usuario</label>
+                    <div className="flex rounded-lg overflow-hidden border border-[#323248] focus-within:border-[#e10600] transition-colors bg-[#131620]">
                        <input 
                          required 
                          type="text" 
                          value={loginForm.username} 
                          onChange={e => setLoginForm({...loginForm, username: e.target.value.toLowerCase().replace(/\s+/g, '')})} 
-                         className="w-full bg-[#808080] text-black px-3 py-2 outline-none font-medium placeholder-gray-500" 
+                         className="w-full bg-transparent text-white px-4 py-3 outline-none font-medium placeholder-[#5e6278] text-sm" 
                          placeholder="user173"
                        />
-                       <div className="bg-[#ff0000] text-black text-[12px] sm:text-sm px-2 sm:px-3 py-2 flex items-center border-l-[3px] border-[#ff0000]">
+                       <div className="bg-[#323248] text-[#a1a5b7] text-xs px-3 py-3 flex items-center font-semibold border-l border-[#2B2B40] whitespace-nowrap">
                           @mycircuitlive.ct.ws
                        </div>
                     </div>
                  </div>
                  
                  <div>
-                    <label className="block text-[#ff0000] text-sm mb-1">Contraseña</label>
+                    <label className="block text-[#a1a5b7] text-xs font-bold mb-2 uppercase tracking-wider">Contraseña</label>
                     <input 
                       required 
                       type="password" 
                       value={loginForm.password} 
                       onChange={e => setLoginForm({...loginForm, password: e.target.value})} 
-                      className="w-full bg-[#808080] text-black border-[3px] border-[#ff0000] px-3 py-2 outline-none font-medium placeholder-gray-500" 
-                      placeholder="834ifh9j9zo@44@#€"
+                      className="w-full bg-[#131620] text-white border border-[#323248] rounded-lg px-4 py-3 outline-none font-medium placeholder-[#5e6278] text-sm focus:border-[#e10600] transition-colors" 
+                      placeholder="••••••••"
                     />
                  </div>
                  
-                 {loginError && <p className="text-black font-bold text-xs text-center bg-red-400 p-2">{loginError}</p>}
+                 {loginError && (
+                     <div className="bg-red-500/10 border border-red-500/50 text-red-500 rounded-lg p-3 text-sm font-medium text-center flex items-center justify-center space-x-2">
+                         <AlertTriangle size={16} />
+                         <span>{loginError}</span>
+                     </div>
+                 )}
                  
-                 {/* Invisible submit but functional for entering */}
-                 <button type="submit" disabled={isLoggingIn} className="w-full h-1 opacity-0 overflow-hidden m-0 p-0 shadow-none">Ingresar</button>
+                 <div className="pt-2">
+                     <button 
+                         type="submit" 
+                         disabled={isLoggingIn} 
+                         className="w-full bg-[#e10600] hover:bg-[#c20500] text-white font-bold py-3.5 rounded-lg transition-colors shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
+                     >
+                         {isLoggingIn ? (
+                             <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                         ) : (
+                             <span>Ingresar al Panel</span>
+                         )}
+                     </button>
+                 </div>
               </form>
            </div>
            
-           <div className="absolute bottom-6 right-6 bg-white px-3 py-1 text-black text-[11px] font-bold">
+           <div className="absolute bottom-6 text-[#5e6278] text-xs font-medium">
               A-GPL 3.0 ITICBCN - Fernando Afonso
            </div>
         </div>
