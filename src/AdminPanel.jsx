@@ -10,6 +10,7 @@ export default function AdminPanel({ onLogout }) {
   
   // Day Type State
   const [tipoDia, setTipoDia] = useState('F1_DIA3');
+  const [searchQuery, setSearchQuery] = useState('');
   
   // Real-time clock Europe/Madrid
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -116,6 +117,12 @@ export default function AdminPanel({ onLogout }) {
   const [heatMapActive, setHeatMapActive] = useState(false);
   const [editModeActive, setEditModeActive] = useState(false);
   const [selectedPoiId, setSelectedPoiId] = useState(null);
+  const [poiSidebarTab, setPoiSidebarTab] = useState('pois'); // 'pois' or 'saves'
+  const [savedLayouts, setSavedLayouts] = useState(() => {
+     const saves = localStorage.getItem('admin_poi_saves');
+     return saves ? JSON.parse(saves) : [];
+  });
+  
   const poiRefs = React.useRef({});
   
   const saveLayout = () => {
@@ -264,15 +271,12 @@ export default function AdminPanel({ onLogout }) {
         </div>
         
         <div className="flex-1 overflow-y-auto py-6">
-          <div className="px-6 mb-3 text-[10px] font-bold text-[#a1a5b7] uppercase tracking-widest">Dashboards</div>
           <button onClick={() => setActiveTab('overview')} className={`w-full text-left flex items-center px-6 py-3.5 text-sm font-medium transition-all duration-200 border-l-4 ${activeTab === 'overview' ? 'text-white bg-[#2b2b40]/50 border-[#e10600]' : 'border-transparent hover:text-white hover:bg-[#2b2b40]/30'}`}>
             <PieChart size={18} className="mr-3 opacity-70" /> Resumen
           </button>
           <button onClick={() => setActiveTab('map')} className={`w-full text-left flex items-center px-6 py-3.5 text-sm font-medium transition-all duration-200 border-l-4 ${activeTab === 'map' ? 'text-white bg-[#2b2b40]/50 border-[#e10600]' : 'border-transparent hover:text-white hover:bg-[#2b2b40]/30'}`}>
-            <MapIcon size={18} className="mr-3 opacity-70" /> Mapa del Recinto
+            <MapIcon size={18} className="mr-3 opacity-70" /> Mapa
           </button>
-          
-          <div className="px-6 mt-8 mb-3 text-[10px] font-bold text-[#a1a5b7] uppercase tracking-widest">Gestión Operativa</div>
           <button onClick={() => setActiveTab('sos')} className={`w-full text-left flex items-center px-6 py-3.5 text-sm font-medium transition-all duration-200 border-l-4 ${activeTab === 'sos' ? 'text-white bg-[#2b2b40]/50 border-[#e10600]' : 'border-transparent hover:text-white hover:bg-[#2b2b40]/30'}`}>
             <ShieldAlert size={18} className="mr-3 opacity-70" /> Central SOS
             <span className="ml-auto bg-[#e10600] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-[0_0_8px_rgba(225,6,0,0.4)] animate-pulse">3</span>
@@ -280,9 +284,13 @@ export default function AdminPanel({ onLogout }) {
 
           {(currentUserRole === 'master' || currentUserRole === 'admin') && (
              <button onClick={() => setActiveTab('users')} className={`w-full text-left flex items-center px-6 py-3.5 text-sm font-medium transition-all duration-200 border-l-4 ${activeTab === 'users' ? 'text-white bg-[#2b2b40]/50 border-[#e10600]' : 'border-transparent hover:text-white hover:bg-[#2b2b40]/30'}`}>
-               <Users size={18} className="mr-3 opacity-70" /> Gestión de Usuarios
+               <Users size={18} className="mr-3 opacity-70" /> Administración de Usuarios
              </button>
           )}
+
+          <button onClick={() => setActiveTab('settings')} className={`w-full text-left flex items-center px-6 py-3.5 text-sm font-medium transition-all duration-200 border-l-4 ${activeTab === 'settings' ? 'text-white bg-[#2b2b40]/50 border-[#e10600]' : 'border-transparent hover:text-white hover:bg-[#2b2b40]/30 mt-4'}`}>
+            <Grid size={18} className="mr-3 opacity-70" /> Configuración
+          </button>
         </div>
         
         <div className="p-4 border-t border-[#323248] bg-[#1e1e2d]">
@@ -309,7 +317,7 @@ export default function AdminPanel({ onLogout }) {
           <div className="flex items-center flex-1">
             <div className="relative w-64 mr-6">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#a1a5b7]/50" />
-              <input type="text" placeholder="Buscar telemetría o unidades..." className="bg-[#131620] border border-[#323248] text-xs text-white px-3 py-1.5 pl-8 rounded-md outline-none focus:border-[#e10600] w-full" />
+              <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Buscar parámetros, ubicaciones, usuarios..." className="bg-[#131620] border border-[#323248] text-xs text-white px-3 py-1.5 pl-8 rounded-md outline-none focus:border-[#e10600] w-full" />
             </div>
             
             <span className="bg-[#e10600]/10 text-[#e10600] text-[9px] font-bold px-2 py-0.5 rounded tracking-widest flex items-center shadow-[0_0_10px_rgba(225,6,0,0.2)]">
@@ -537,8 +545,8 @@ export default function AdminPanel({ onLogout }) {
                           }} />
                    )}
                    
-                   {/* Real POIs from state */}
-                   {adminPois.map(poi => (
+                   {/* Real POIs from state (Filtered by search) */}
+                   {adminPois.filter(poi => poi.name.toLowerCase().includes(searchQuery.toLowerCase()) || poi.cat.toLowerCase().includes(searchQuery.toLowerCase())).map(poi => (
                      <Marker key={poi.id} longitude={poi.lng} latitude={poi.lat} anchor="center" draggable={editModeActive}
                         onClick={(e) => {
                            e.originalEvent.stopPropagation();
@@ -714,7 +722,7 @@ export default function AdminPanel({ onLogout }) {
              <div className="animate-in fade-in h-full bg-[#1e1e2d] border border-[#323248] rounded-xl p-6 lg:min-h-[700px]">
                 <div className="flex justify-between items-center mb-6">
                    <div>
-                      <h2 className="text-white font-bold text-lg">Gestión de Usuarios App / Admin</h2>
+                      <h2 className="text-white font-bold text-lg">Administración de Usuarios</h2>
                       <p className="text-xs text-gray-400 mt-1">Control de accesos y roles (RBAC)</p>
                    </div>
                    <button onClick={() => { setEditingUserId(null); setNewUser({ name: '', lastname: '', username: '', role: 'visualizador', password: '' }); setIsUserModalOpen(true); }} className="bg-[#e10600] hover:bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase flex items-center shadow">
@@ -726,14 +734,14 @@ export default function AdminPanel({ onLogout }) {
                    <table className="w-full text-left text-sm text-gray-400">
                       <thead className="bg-[#2b2b40]/30 text-[10px] uppercase font-bold text-white border-b border-[#323248]">
                          <tr>
-                            <th className="px-6 py-4">Usuario</th>
-                            <th className="px-6 py-4">Correo Local</th>
+                            <th className="px-6 py-4">Nombre</th>
+                            <th className="px-6 py-4">Usuario Completo</th>
                             <th className="px-6 py-4">Rol Asignado</th>
                             <th className="px-6 py-4">Acciones</th>
                          </tr>
                       </thead>
                       <tbody>
-                         {users.map(u => {
+                         {users.filter(u => u.name.toLowerCase().includes(searchQuery.toLowerCase()) || u.email.toLowerCase().includes(searchQuery.toLowerCase())).map(u => {
                             const canDelete = currentUserRole === 'master' || (currentUserRole === 'admin' && u.role !== 'master' && u.role !== 'admin');
                             return (
                              <tr key={u.id} className="border-b border-[#323248]/50 hover:bg-[#2b2b40]/20">
@@ -848,3 +856,8 @@ export default function AdminPanel({ onLogout }) {
     </div>
   );
 }
+
+
+
+
+
