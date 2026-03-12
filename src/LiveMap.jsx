@@ -129,11 +129,7 @@ function computeClusters(pois, zoom) {
 
 // SVG icon path resolver — custom filenames for some POIs, fall back to category name
 function resolveIconSrc(poi) {
-  // Per-ID overrides for custom SVG names
-  const overrides = {
-    'rodalies': 'rodaliesrenfe',
-    'bus_e26': 'sagales',
-  };
+  const overrides = { rodalies: 'rodaliesrenfe', bus_e26: 'sagales' };
   const name = overrides[poi.id] || poi.cat;
   return `/poi-icons/${name}.svg`;
 }
@@ -147,7 +143,6 @@ function PoiIcon({ poi, size = 14 }) {
   return <span style={{ fontSize: size - 2 }}>{poi.emoji}</span>;
 }
 
-// ── OSRM walking route fetcher ───────────────────────────────────────────────
 // OSRM walking route fetcher
 async function fetchOSRMRoute(origin, dest) {
   const url = `https://router.project-osrm.org/route/v1/foot/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
@@ -157,18 +152,19 @@ async function fetchOSRMRoute(origin, dest) {
     if (data.code !== 'Ok' || !data.routes.length) return null;
     const route = data.routes[0];
     const leg = route.legs[0];
+    // Prepend exact origin and append exact destination so the red line
+    // anchors visually to the "Tu" marker / POI marker, regardless of OSRM road snapping.
+    const snappedCoords = route.geometry.coordinates;
+    const fullCoords = [[origin.lng, origin.lat], ...snappedCoords, [dest.lng, dest.lat]];
     return {
-      geojson: { 
-        type: 'FeatureCollection', 
-        features: [{ type: 'Feature', geometry: route.geometry, properties: {} }] 
-      },
-      duration: Math.round(route.duration / 60), // minutes
-      distance: Math.round(route.distance),       // meters
+      geojson: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: fullCoords }, properties: {} }] },
+      duration: Math.round(route.duration / 60),
+      distance: Math.round(route.distance),
       steps: leg.steps.map(s => ({
         instruction: translateManeuver(s.maneuver, s.name),
         distance: Math.round(s.distance),
         duration: Math.round(s.duration / 60),
-      })).filter(s => s.distance > 5), // skip trivial steps
+      })).filter(s => s.distance > 5),
     };
   } catch (e) {
     console.error('OSRM fetch error:', e);
@@ -1345,6 +1341,7 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
 });
 
 export default LiveMap;
+
 
 
 
