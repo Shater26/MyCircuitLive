@@ -303,6 +303,7 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
     if (!searchText.trim()) {
       if (mapZoom < 14.3) return false;
       if (mapZoom < 15.0 && !['accés', 'parking', 'tribuna'].includes(poi.cat)) return false;
+      if (mapZoom < 15.8 && poi.cat === 'servei' && poi.id.startsWith('wc_')) return false; // Bathrooms only at high zoom
     }
     if (activeFilter && poi.cat !== activeFilter) return false;
     if (searchText.trim()) {
@@ -451,7 +452,7 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
     const coords = routeData.geojson.features[0]?.geometry?.coordinates || [];
     if (!coords.length) { setIsPreviewing(false); return; }
     const steps = routeData.steps || [];
-    const animationSpeed = 0.00025; // slower — realistic walking pace
+    const animationSpeed = 0.000035; // realistic walking speed ~1.4 m/s
     
     // Flatten segments
     let segments = [];
@@ -1344,3 +1345,7 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
 });
 
 export default LiveMap;
+
+
+
+
