@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, Clock, PlayCircle, Trophy, Settings, Award, Users, ShoppingCart, FileText, Camera, HelpCircle, Phone, Medal, UserRound, Mic, Search, Locate, Layers, Plus, Minus, Send, X, AlertCircle, ShieldAlert, Navigation, TriangleAlert } from 'lucide-react';
 
 import { NavHomeIcon } from './NavHomeIcon';
@@ -34,10 +34,27 @@ export default function App() {
     'Entendido. ¿Hay algo más en lo que pueda ayudarte durante el evento?',
   ];
 
+  const liveMapRef = useRef(null); // ref to trigger navigation from IR A command
+
   const handleChatSend = (text) => {
     const msg = text || chatInput.trim();
     if (!msg) return;
     const userMsg = { id: Date.now(), sender: 'user', text: msg, time: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) };
+
+    // ── IR A [POI] command ──
+    const irMatch = msg.match(/^ir\s+a\s+(.+)$/i);
+    if (irMatch && liveMapRef.current) {
+      const query = irMatch[1].trim().toLowerCase();
+      const found = liveMapRef.current.findAndNavigatePOI(query);
+      if (found) {
+        const botMsg = { id: Date.now() + 1, sender: 'bot', text: `✅ Navegando a ${found}. Abriendo ruta…`, time: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) };
+        setChatMessages(prev => [...prev, userMsg, botMsg]);
+        setChatInput('');
+        setShowChat(false); // close chat to show map
+        return;
+      }
+    }
+
     setChatMessages(prev => {
       const reply = { id: Date.now() + 1, sender: 'bot', text: botReplies[Math.floor(Math.random() * botReplies.length)], time: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) };
       return [...prev, userMsg, reply];
@@ -454,11 +471,12 @@ export default function App() {
           {/* ========================================================= */}
           {/* VISTA LIVE */}
           {/* ========================================================= */}
-          <div className={activeTab === 'live' ? 'flex flex-col h-full' : 'hidden'} style={{minHeight: 'calc(100% - 80px)'}}>
+          <div className={activeTab === 'live' ? 'flex flex-col' : 'hidden'} style={{ height: 'calc(100vh - 72px)' }}>
 
             {/* === MAP BASE VIEW === */}
             {liveSubView === 'map' && (
               <LiveMap
+                ref={liveMapRef}
                 onSOS={() => setLiveSubView('sos_selection')}
                 onChat={() => setShowChat(c => !c)}
                 onNotImplemented={handleNotImplemented}

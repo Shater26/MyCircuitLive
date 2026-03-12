@@ -26,6 +26,7 @@ export const POIS = [
     { id: 'pelouse', name: 'Pelouse / Adm. General', fullName: 'Entrada lliure en zones designades', cat: 'tribuna', lat: 41.5705, lng: 2.2615, emoji: '🌿', color: '#22c55e', time: 6, distance: 350, status: 'open' },
 
     { id: 'fanzone', name: 'Fanzone', fullName: 'Merchandising · Menjar · Exposicions', cat: 'servei', lat: 41.5695, lng: 2.2570, emoji: '🎪', color: '#e10600', time: 4, distance: 200, status: 'open' },
+    { id: 'official_store', name: 'Official Store', fullName: 'Tienda oficial del Circuit · Merchandising F1 y Circuit', cat: 'store', lat: 41.5700, lng: 2.2611, emoji: '🛍️', color: '#7c3aed', time: 2, distance: 80, status: 'open' },
     { id: 'paddock', name: 'Paddock Club', fullName: 'Hospitality VIP · Sobre els garatges', cat: 'servei', lat: 41.5702, lng: 2.2600, emoji: '⭐', color: '#d4af37', time: 1, distance: 50, status: 'open' },
     { id: 'med_1', name: 'Punt Mèdic 1', fullName: 'Primers auxilis · Tribuna Principal', cat: 'servei', lat: 41.5698, lng: 2.2575, emoji: '🏥', color: '#e10600', time: 3, distance: 160, status: 'open' },
     { id: 'med_2', name: 'Punt Mèdic 2', fullName: 'Primers auxilis · Zona sud', cat: 'servei', lat: 41.5678, lng: 2.2635, emoji: '🏥', color: '#e10600', time: 6, distance: 340, status: 'open' },

@@ -1,7 +1,7 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
-import Map, { Marker, Source, Layer } from 'react-map-gl/maplibre';
-import 'maplibre-gl/dist/maplibre-gl.css';
-import { ChevronLeft, Search, Mic, Layers, Plus, Minus, Locate, TriangleAlert, CornerDownRight, ArrowUp, X, Sun, Moon } from 'lucide-react';
+import React, { useState, useRef, useCallback, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react';
+import Map, { Marker, Source, Layer } from 'react-map-gl/mapbox';
+import 'mapbox-gl/dist/mapbox-gl.css';
+import { ChevronLeft, Search, Mic, Layers, Plus, Minus, Locate, TriangleAlert, CornerDownRight, ArrowUp, X, Sun, Moon, Car, Train, ChevronRight } from 'lucide-react';
 import { POIS } from './data/pois';
 
 const CIRCUIT_CENTER = { lng: 2.2611, lat: 41.5700 };
@@ -88,8 +88,66 @@ const CATEGORIES = [
   { key: 'parking', icon: '🅿️', label: 'Parking' },
   { key: 'accés', icon: '🚪', label: 'Accesos' },
   { key: 'experiència', icon: '🎯', label: 'Experiencias' },
+  { key: 'store', icon: '🛍️', label: 'Tiendas' },
 ];
 
+// ── POI Clustering ──────────────────────────────────────────────────────────
+// Grid-based proximity clustering. Groups POIs of the same category that
+// fall within the same grid cell at low zoom levels.
+function computeClusters(pois, zoom) {
+  if (zoom >= 15.5) return pois.map(p => ({ ...p, _isCluster: false, _count: 1 }));
+  // Grid resolution: larger = more aggressive clustering
+  const gridSize = zoom < 14 ? 0.006 : 0.003;
+  const cells = {};
+  pois.forEach(poi => {
+    const cx = Math.floor(poi.lng / gridSize);
+    const cy = Math.floor(poi.lat / gridSize);
+    const key = `${poi.cat}_${cx}_${cy}`;
+    if (!cells[key]) cells[key] = [];
+    cells[key].push(poi);
+  });
+  const result = [];
+  Object.values(cells).forEach(group => {
+    if (group.length === 1) {
+      result.push({ ...group[0], _isCluster: false, _count: 1 });
+    } else {
+      // Use centroid for cluster position
+      const lng = group.reduce((s, p) => s + p.lng, 0) / group.length;
+      const lat = group.reduce((s, p) => s + p.lat, 0) / group.length;
+      result.push({
+        ...group[0],
+        id: `cluster_${group[0].cat}_${lng}_${lat}`,
+        lng, lat,
+        _isCluster: true,
+        _count: group.length,
+        _members: group,
+      });
+    }
+  });
+  return result;
+}
+
+// SVG icon path resolver — custom filenames for some POIs, fall back to category name
+function resolveIconSrc(poi) {
+  // Per-ID overrides for custom SVG names
+  const overrides = {
+    'rodalies': 'rodaliesrenfe',
+    'bus_e26': 'sagales',
+  };
+  const name = overrides[poi.id] || poi.cat;
+  return `/poi-icons/${name}.svg`;
+}
+
+function PoiIcon({ poi, size = 14 }) {
+  const [useSvg, setUseSvg] = React.useState(true);
+  const src = resolveIconSrc(poi);
+  if (useSvg) {
+    return <img src={src} width={size} height={size} alt={poi.cat} onError={() => setUseSvg(false)} className="object-contain" />;
+  }
+  return <span style={{ fontSize: size - 2 }}>{poi.emoji}</span>;
+}
+
+// ── OSRM walking route fetcher ───────────────────────────────────────────────
 // OSRM walking route fetcher
 async function fetchOSRMRoute(origin, dest) {
   const url = `https://router.project-osrm.org/route/v1/foot/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
@@ -150,69 +208,32 @@ function translateManeuver(maneuver, streetName) {
   return mod ? `${mod} hacia ${name}` : `Continúa por ${name}`;
 }
 
-// Map styles
-const CARTO_DARK = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
-const CARTO_LIGHT = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
+// Mapbox token & styles
+const MAPBOX_TOKEN = 'pk.eyJ1IjoiZmFvbnNvNTYiLCJhIjoiY21tbnBpeGdyMDZkcTJycjh3eXF3MXQzcyJ9.AiCAGvSpelj_bbZzyOQ2Kw';
 
-// Build a satellite raster style object with vector overlays for 3D buildings
-function buildSatelliteStyle(brightness) {
-  const isDark = brightness === 'noche';
-  return {
-    version: 8,
-    sources: {
-      'esri-satellite': {
-        type: 'raster',
-        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-        tileSize: 256,
-        maxzoom: 19,
-      },
-      // OpenMapTiles vector source for buildings & road labels over satellite
-      'openmaptiles': {
-        type: 'vector',
-        url: 'https://tiles.basemaps.cartocdn.com/vector/carto.streets/v1/tiles.json',
-      },
-    },
-    layers: [
-      { id: 'satellite-tiles', type: 'raster', source: 'esri-satellite', paint: { 'raster-brightness-max': isDark ? 0.4 : 1 } },
-      // Road outlines for context
-      {
-        id: 'roads-outline',
-        type: 'line',
-        source: 'openmaptiles',
-        'source-layer': 'transportation',
-        minzoom: 14,
-        paint: {
-          'line-color': isDark ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.3)',
-          'line-width': 1,
-        },
-      },
-      // Place name labels
-      {
-        id: 'place-labels',
-        type: 'symbol',
-        source: 'openmaptiles',
-        'source-layer': 'place',
-        layout: {
-          'text-field': '{name}',
-          'text-size': 12,
-          'text-anchor': 'center',
-        },
-        paint: {
-          'text-color': '#ffffff',
-          'text-halo-color': 'rgba(0,0,0,0.7)',
-          'text-halo-width': 1.5,
-        },
-      },
-    ],
-  };
-}
+const MAPBOX_STYLES = {
+  normal_dia:    'mapbox://styles/mapbox/streets-v12',
+  normal_noche:  'mapbox://styles/mapbox/dark-v11',
+  satellite_dia:   'mapbox://styles/mapbox/satellite-streets-v12',
+  satellite_noche: 'mapbox://styles/mapbox/satellite-streets-v12',
+};
 
 function getMapStyle(mapType, brightness) {
-  if (mapType === 'satellite') return buildSatelliteStyle(brightness);
-  return brightness === 'dia' ? CARTO_LIGHT : CARTO_DARK;
+  return MAPBOX_STYLES[`${mapType}_${brightness}`] || MAPBOX_STYLES.normal_dia;
 }
 
-export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, onVoiceInput }) {
+// Renfe Rodalies R2 Nord timetable (simplified)
+const TRAIN_SCHEDULE = [
+  { line: 'R2 Nord', dest: 'Barcelona Passeig de Gràcia', times: ['09:15', '09:45', '10:15', '10:45', '11:15', '11:45'] },
+  { line: 'R2 Nord', dest: 'Maçanet-Massanes', times: ['09:22', '09:52', '10:22', '10:52', '11:22', '11:52'] },
+];
+// Bus E26 timetable (simplified)
+const BUS_SCHEDULE = [
+  { line: 'E26', dest: 'Parets del Vallès', times: ['09:30', '10:00', '10:30', '11:00', '11:30', '12:00'] },
+  { line: 'E26', dest: 'Mollet del Vallès', times: ['09:35', '10:05', '10:35', '11:05', '11:35', '12:05'] },
+];
+
+const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, isListening, onVoiceInput }, ref) {
   const mapRef = useRef(null);
   const chipsRef = useRef(null);
   const chipsDrag = useRef({ active: false, startX: 0, scrollLeft: 0 });
@@ -222,7 +243,8 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
   const [activeFilter, setActiveFilter] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [ALL_POIS, setALL_POIS] = useState([]);
-  const [activeTab, setActiveTab] = useState('Descripción'); // Info tabs in half/full sheet
+  const [activeTab, setActiveTab] = useState('Descripción');
+  const [previewInstruction, setPreviewInstruction] = useState(null); // { text, dist } shown during preview
 
   // Load real POIs from our local injected database or LocalStorage if Admin overrode them.
   useEffect(() => {
@@ -256,6 +278,10 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
   const [isDragging, setIsDragging] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
   const [routeData, setRouteData] = useState(null); // { geojson, duration, distance, steps }
+
+  // Volver (return home) state
+  const [volverMode, setVolverMode] = useState(null); // null | 'selector' | 'coche' | 'tp'
+  const [volverParkingId, setVolverParkingId] = useState(null);
   const [routeLoading, setRouteLoading] = useState(false);
   
   // Preview State
@@ -272,20 +298,22 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
 
   const currentStyle = getMapStyle(mapType, mapBrightness);
 
-  const visiblePOIs = ALL_POIS.filter(poi => {
+  const filteredPOIs = useMemo(() => ALL_POIS.filter(poi => {
     // Hide markers dynamically based on zoom to prevent clutter
     if (!searchText.trim()) {
-      if (mapZoom < 14.3) return false; // Hide completely if zoomed out far
-      if (mapZoom < 15.0 && !['accés', 'parking', 'tribuna'].includes(poi.cat)) return false; // Hide minor POIs at medium zoom
+      if (mapZoom < 14.3) return false;
+      if (mapZoom < 15.0 && !['accés', 'parking', 'tribuna'].includes(poi.cat)) return false;
     }
-
     if (activeFilter && poi.cat !== activeFilter) return false;
     if (searchText.trim()) {
       const q = searchText.toLowerCase();
       return poi.name.toLowerCase().includes(q) || poi.fullName.toLowerCase().includes(q) || poi.cat.toLowerCase().includes(q);
     }
     return true;
-  });
+  }), [ALL_POIS, searchText, activeFilter, mapZoom]);
+
+  const visiblePOIs = useMemo(() => computeClusters(filteredPOIs, mapZoom), [filteredPOIs, mapZoom]);
+  const parkingPOIs = useMemo(() => ALL_POIS.filter(p => p.cat === 'parking'), [ALL_POIS]);
 
   const searchResults = searchText.trim().length >= 2
     ? ALL_POIS.filter(p => p.name.toLowerCase().includes(searchText.toLowerCase()) || p.fullName.toLowerCase().includes(searchText.toLowerCase()))
@@ -378,50 +406,52 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
     if (data) {
       setRouteData(data);
       // Fit map to show the entire route
-      if (mapRef.current && data.geojson.geometry.coordinates.length) {
-        const coords = data.geojson.geometry.coordinates;
-        const lngs = coords.map(c => c[0]);
-        const lats = coords.map(c => c[1]);
-        mapRef.current.fitBounds(
-          [[Math.min(...lngs) - 0.002, Math.min(...lats) - 0.002],
-           [Math.max(...lngs) + 0.002, Math.max(...lats) + 0.002]],
-          { padding: { top: 100, bottom: 200, left: 40, right: 40 }, duration: 1000 }
-        );
+      if (mapRef.current) {
+        const coords = data.geojson.features[0]?.geometry?.coordinates;
+        if (coords && coords.length) {
+          const lngs = coords.map(c => c[0]);
+          const lats = coords.map(c => c[1]);
+          mapRef.current.fitBounds(
+            [[Math.min(...lngs) - 0.002, Math.min(...lats) - 0.002],
+             [Math.max(...lngs) + 0.002, Math.max(...lats) + 0.002]],
+            { padding: { top: 100, bottom: 200, left: 40, right: 40 }, duration: 1000 }
+          );
+        }
       }
       // Auto-collapse sheet so user can see the route
-      setTimeout(() => {
-        setSheetHeight(SNAP_PEEK);
-      }, 300);
+      setTimeout(() => { setSheetHeight(SNAP_PEEK); }, 300);
     }
     setRouteLoading(false);
   }, [SNAP_NAV, SNAP_PEEK]);
 
   const stopPreview = useCallback(() => {
     setIsPreviewing(false);
+    setPreviewInstruction(null);
     if (animationRef.current) cancelAnimationFrame(animationRef.current);
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (mapRef.current && routeData) {
-      // Re-fit map to route when stopped
-      const coords = routeData.geojson.geometry.coordinates;
-      let minLng = 180, maxLng = -180, minLat = 90, maxLat = -90;
-      coords.forEach(c => {
-        if (c[0] < minLng) minLng = c[0];
-        if (c[0] > maxLng) maxLng = c[0];
-        if (c[1] < minLat) minLat = c[1];
-        if (c[1] > maxLat) maxLat = c[1];
-      });
-      mapRef.current.fitBounds([[minLng, minLat], [maxLng, maxLat]], { padding: 80, duration: 1000, pitch: map3D ? 45 : 0, bearing: 0 });
+      const coords = routeData.geojson.features[0]?.geometry?.coordinates || [];
+      if (coords.length) {
+        let minLng = 180, maxLng = -180, minLat = 90, maxLat = -90;
+        coords.forEach(c => {
+          if (c[0] < minLng) minLng = c[0]; if (c[0] > maxLng) maxLng = c[0];
+          if (c[1] < minLat) minLat = c[1]; if (c[1] > maxLat) maxLat = c[1];
+        });
+        mapRef.current.fitBounds([[minLng, minLat], [maxLng, maxLat]], { padding: 80, duration: 1000, pitch: map3D ? 45 : 0, bearing: 0 });
+      }
     }
   }, [routeData, map3D]);
 
   const startPreview = useCallback(() => {
     if (!mapRef.current || !routeData) return;
     setIsPreviewing(true);
-    setSheetHeight(SNAP_PEEK); // Minimize sheet to see map
+    setPreviewInstruction(null);
+    setSheetHeight(SNAP_PEEK);
 
-    const coords = routeData.geojson.geometry.coordinates;
+    const coords = routeData.geojson.features[0]?.geometry?.coordinates || [];
+    if (!coords.length) { setIsPreviewing(false); return; }
     const steps = routeData.steps || [];
-    const animationSpeed = 0.0008; // Slower speed (approx human walking pace)
+    const animationSpeed = 0.00025; // slower — realistic walking pace
     
     // Flatten segments
     let segments = [];
@@ -456,15 +486,15 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
         segments: segments
     };
 
-    // Helper for TTS
-    const speak = (text) => {
+    // Helper for TTS + visual instruction
+    const speak = (text, dist) => {
+        setPreviewInstruction({ text, dist });
         if (!window.speechSynthesis) return;
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'es-ES';
-        utterance.rate = 1.0;
+        utterance.rate = 0.95;
         utterance.pitch = 1.1;
-        // Try to find a female Spanish voice
         const voices = window.speechSynthesis.getVoices();
         const esVoice = voices.find(v => v.lang.startsWith('es') && (v.name.includes('Female') || v.name.includes('Monica') || v.name.includes('Laura')));
         if (esVoice) utterance.voice = esVoice;
@@ -481,8 +511,8 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
     });
 
     // Speak initial instruction if exists
-    if (startSegment.stepText) speak(startSegment.stepText);
-    else speak("Iniciando ruta hacia " + selectedPOI.name);
+    if (startSegment.stepText) speak(startSegment.stepText, null);
+    else speak('Iniciando ruta hacia ' + selectedPOI.name, null);
 
     let lastTime = performance.now();
 
@@ -503,14 +533,15 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
             state.progress = 0;
             if (state.segmentIndex >= state.segments.length) {
                 // Done
-                speak("Has llegado a tu destino.");
+                speak('Has llegado a tu destino.', 0);
+                setPreviewInstruction(null);
                 stopPreview();
                 return;
             }
             // Trigger TTS if this segment has a step instruction
-            if (state.segments[state.segmentIndex].stepText) {
-                speak(state.segments[state.segmentIndex].stepText);
-            }
+            const nextStep = state.segments[state.segmentIndex];
+            if (nextStep?.stepText) speak(nextStep.stepText, nextStep.dist);
+            else setPreviewInstruction(null);
         }
 
         const seg = state.segments[state.segmentIndex];
@@ -547,8 +578,23 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
   const totalDistance = routeData ? routeData.distance : (selectedPOI ? selectedPOI.distance : 0);
   const arrivalTime = () => { const n = new Date(); n.setMinutes(n.getMinutes() + totalTime); return n.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); };
 
+  // Expose findAndNavigatePOI for 'IR A [POI]' voice command from App.jsx
+  useImperativeHandle(ref, () => ({
+    findAndNavigatePOI(query) {
+      const match = ALL_POIS.find(p =>
+        p.name.toLowerCase().includes(query) ||
+        p.fullName.toLowerCase().includes(query) ||
+        p.shortName?.toLowerCase().includes(query)
+      );
+      if (!match) return null;
+      handleMarkerClick(match);
+      setTimeout(() => startNavigation(match), 400);
+      return match.name;
+    }
+  }), [ALL_POIS, handleMarkerClick, startNavigation]);
+
   return (
-    <div className="relative flex-1 flex flex-col" style={{ height: 'calc(100vh - 80px)' }}>
+    <div className="relative w-full h-full">
       {/* MAP */}
       <div className="absolute inset-0 z-0">
         <Map ref={mapRef}
@@ -557,42 +603,29 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
           maxBounds={MAP_BOUNDS}
           style={{ width: '100%', height: '100%' }}
           mapStyle={currentStyle}
+          mapboxAccessToken={MAPBOX_TOKEN}
           attributionControl={false} dragRotate={true} touchZoomRotate={true}
+          pitchWithRotate={true}
+          onLoad={(e) => {
+            const map = e.target;
+            const layersToHide = [
+              'poi-label', 'transit-label', 'airport-label',
+              'settlement-label', 'settlement-subdivision-label',
+              'state-label', 'country-label',
+            ];
+            layersToHide.forEach(id => {
+              try { map.setLayoutProperty(id, 'visibility', 'none'); } catch (_) {}
+            });
+            const container = map.getContainer();
+            const ro = new ResizeObserver(() => map.resize());
+            ro.observe(container);
+            map.resize();
+          }}
         >
 
-          {/* Circuit boundary subtle tint */}
-          <Source id="circuit-boundary" type="geojson" data={CIRCUIT_BOUNDARY}>
-            <Layer id="boundary-fill" type="fill" paint={{
-              'fill-color': mapBrightness === 'noche' ? '#1a3a8f' : '#e10600',
-              'fill-opacity': 0.04,
-            }} />
-            <Layer id="boundary-line" type="line" paint={{
-              'line-color': '#e10600',
-              'line-width': 2,
-              'line-opacity': 0.3,
-              'line-dasharray': [4, 3],
-            }} />
-          </Source>
 
-          {/* Circuit track outline */}
-          <Source id="circuit-track" type="geojson" data={CIRCUIT_TRACK}>
-            <Layer id="track-casing" type="line" paint={{
-              'line-color': '#ffffff',
-              'line-width': 8,
-              'line-opacity': mapBrightness === 'noche' ? 0.15 : 0.4,
-            }} />
-            <Layer id="track-line" type="line" paint={{
-              'line-color': '#e10600',
-              'line-width': 3,
-              'line-opacity': 0.7,
-            }} />
-            <Layer id="track-dashes" type="line" paint={{
-              'line-color': '#ffffff',
-              'line-width': 1,
-              'line-opacity': 0.5,
-              'line-dasharray': [2, 4],
-            }} />
-          </Source>
+
+
 
           {/* Turn labels */}
           <Source id="turn-labels" type="geojson" data={TURN_LABELS}>
@@ -606,7 +639,7 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
             <Layer id="turn-label-text" type="symbol" layout={{
               'text-field': ['get', 'label'],
               'text-size': 9,
-              'text-font': ['Open Sans Bold'],
+              'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'],
               'text-anchor': 'center',
               'text-allow-overlap': true,
             }} paint={{
@@ -620,7 +653,7 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
           {mapType !== 'satellite' && (
             <Layer
               id="buildings-outline"
-              source="carto"
+              source="composite"
               source-layer="building"
               type="line"
               minzoom={15}
@@ -635,8 +668,8 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
           {mapType !== 'satellite' && (
             <Layer
               id="paths-highlight"
-              source="carto"
-              source-layer="transportation"
+              source="composite"
+              source-layer="road"
               type="line"
               filter={['in', 'class', 'path', 'footway', 'pedestrian', 'steps']}
               minzoom={15}
@@ -648,21 +681,19 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
             />
           )}
 
-          {/* 3D Buildings layer — works in both normal and satellite modes */}
+          {/* 3D Buildings layer */}
           {map3D && (
             <Layer
               id="3d-buildings"
-              source={mapType === 'satellite' ? 'openmaptiles' : 'carto'}
+              source="composite"
               source-layer="building"
               type="fill-extrusion"
               minzoom={14}
               paint={{
-                'fill-extrusion-color': mapType === 'satellite'
-                  ? (mapBrightness === 'noche' ? '#1a1f35' : 'rgba(200,200,200,0.6)')
-                  : (mapBrightness === 'noche' ? '#1a1f35' : '#ccc'),
-                'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8],
-                'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-                'fill-extrusion-opacity': mapType === 'satellite' ? 0.5 : 0.7,
+                'fill-extrusion-color': mapBrightness === 'noche' ? '#1a1f35' : '#d4cfc9',
+                'fill-extrusion-height': ['coalesce', ['get', 'height'], 8],
+                'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0],
+                'fill-extrusion-opacity': 0.7,
               }}
             />
           )}
@@ -687,18 +718,53 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
 
           {visiblePOIs.map(poi => (
             <Marker key={poi.id} longitude={poi.lng} latitude={poi.lat} anchor="center"
-              onClick={(e) => { e.originalEvent.stopPropagation(); handleMarkerClick(poi); }}>
-              <div className="flex flex-col items-center cursor-pointer active:scale-95 transition-transform">
-                <div className="w-6 h-6 rounded-full flex items-center justify-center shadow-md border border-white/50"
-                  style={{ backgroundColor: poi.color }}>
-                  <span className="text-[11px]">{poi.emoji}</span>
+              onClick={(e) => {
+                e.originalEvent.stopPropagation();
+                if (poi._isCluster) {
+                  // Zoom in to dissolve cluster
+                  mapRef.current?.flyTo({ center: [poi.lng, poi.lat], zoom: mapZoom + 1.5, duration: 600 });
+                } else {
+                  handleMarkerClick(poi);
+                }
+              }}>
+              {poi._isCluster ? (
+                // ── Cluster Marker ──
+                <div className="flex flex-col items-center cursor-pointer">
+                  <div className="relative flex flex-col items-center">
+                    <PoiIcon poi={poi} size={Math.round(28 + (mapZoom - 14) * 3)} />
+                    <span className="absolute -top-2 -right-2 bg-[#e10600] text-white text-[8px] font-black rounded-full w-5 h-5 flex items-center justify-center shadow">
+                      {poi._count}
+                    </span>
+                  </div>
                 </div>
-                <span className="text-[9px] font-bold mt-0.5 text-gray-700 drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)] whitespace-nowrap leading-none">{poi.name}</span>
-              </div>
+              ) : (
+                // ── Individual POI Marker ──
+                <div className="flex flex-col items-center cursor-pointer active:scale-95 transition-transform">
+                  <PoiIcon poi={poi} size={Math.max(18, Math.round(20 + (mapZoom - 14) * 2.5))} />
+                  <span className="text-[9px] font-bold mt-0.5 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] whitespace-nowrap leading-none">{poi.name}</span>
+                </div>
+              )}
             </Marker>
           ))}
         </Map>
       </div>
+
+      {/* ── PREVIEW INSTRUCTION OVERLAY ── */}
+      {isPreviewing && previewInstruction && (
+        <div className="absolute top-24 left-4 right-4 z-30 pointer-events-none">
+          <div className="bg-[#121524]/95 backdrop-blur-md rounded-2xl px-4 py-3 border border-white/10 shadow-xl flex items-start gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#e10600] flex items-center justify-center shrink-0 mt-0.5">
+              <CornerDownRight size={14} className="text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-white font-bold text-[14px] leading-snug">{previewInstruction.text}</p>
+              {previewInstruction.dist != null && (
+                <p className="text-white/40 text-[11px] mt-0.5">En {previewInstruction.dist}m</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* TOP BAR */}
       <div className="relative z-20 px-3 pt-12 pb-2 pointer-events-none">
@@ -859,6 +925,11 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
       {/* RIGHT CONTROLS */}
       {!selectedPOI && (
         <div className="absolute right-3 bottom-6 z-20 flex flex-col gap-2">
+          {/* Volver button */}
+          <button onClick={() => setVolverMode('selector')}
+            className="w-11 h-11 rounded-full bg-[#252639] border border-white/10 flex items-center justify-center shadow-xl active:scale-95 transition-transform">
+            <ChevronLeft size={18} className="text-white" />
+          </button>
           <button onClick={onChat} className="w-11 h-11 rounded-full bg-[#252639] border border-white/10 flex items-center justify-center shadow-xl active:scale-95 transition-transform">
             <span className="text-white font-black text-[13px] italic">IA</span>
           </button>
@@ -866,6 +937,133 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
             className="w-11 h-11 bg-[#121524]/90 backdrop-blur-md rounded-full border border-white/10 flex items-center justify-center shadow-lg active:scale-95 transition-transform">
             <Locate size={18} className="text-[#e10600]" strokeWidth={2} />
           </button>
+        </div>
+      )}
+
+      {/* ── VOLVER MODAL ── */}
+      {volverMode && (
+        <div className="absolute inset-0 z-40 flex items-end justify-center pb-24 px-4">
+          <div className="w-full max-w-sm bg-[#121524] rounded-3xl overflow-hidden shadow-2xl">
+            {/* Header: corporate red */}
+            <div className="flex items-center justify-between px-5 py-4 bg-[#e10600]">
+              <h3 className="text-white font-black text-[16px] uppercase tracking-wide">
+                {volverMode === 'selector' ? 'Volver al inicio' : volverMode === 'coche' ? '🚗 Ruta al Parking' : '🚆 Transporte Público'}
+              </h3>
+              <button onClick={() => { setVolverMode(null); setVolverParkingId(null); }}
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center active:scale-95 text-white">
+                <X size={14} />
+              </button>
+            </div>
+
+            <div className="p-5">
+              {/* ── SELECTOR TAB ── */}
+              {volverMode === 'selector' && (
+                <div className="flex gap-3">
+                  <button onClick={() => setVolverMode('coche')}
+                    className="flex-1 flex flex-col items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl py-5 active:scale-95 transition-all">
+                    <span className="text-3xl">🚗</span>
+                    <span className="text-white font-bold text-[13px]">Coche</span>
+                    <span className="text-white/40 text-[10px] text-center">Ruta a tu parking</span>
+                  </button>
+                  <button onClick={() => setVolverMode('tp')}
+                    className="flex-1 flex flex-col items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl py-5 active:scale-95 transition-all">
+                    <span className="text-3xl">🚆</span>
+                    <span className="text-white font-bold text-[13px]">Transporte</span>
+                    <span className="text-white/40 text-[10px] text-center">Tren y bus</span>
+                  </button>
+                </div>
+              )}
+
+              {/* ── COCHE TAB ── */}
+              {volverMode === 'coche' && (
+                <div>
+                  <p className="text-white/50 text-[11px] font-bold uppercase tracking-wider mb-3">Selecciona tu parking</p>
+                  <div className="space-y-2 max-h-48 overflow-y-auto scrollbar-hide mb-4">
+                    {parkingPOIs.map(p => (
+                      <button key={p.id} onClick={() => setVolverParkingId(p.id)}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-left ${
+                          volverParkingId === p.id ? 'bg-[#e10600]/20 border border-[#e10600]/50' : 'bg-white/5 border border-white/5 hover:bg-white/10'
+                        }`}>
+                        <span className="text-xl">{p.emoji}</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-white font-bold text-[12px] truncate">{p.name}</p>
+                          <p className="text-white/40 text-[10px] truncate">{p.fullName}</p>
+                        </div>
+                        {volverParkingId === p.id && <span className="text-[#e10600] text-[16px]">✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                  <button disabled={!volverParkingId}
+                    onClick={() => {
+                      const poi = parkingPOIs.find(p => p.id === volverParkingId);
+                      if (poi) { setVolverMode(null); handleMarkerClick(poi); setTimeout(() => startNavigation(poi), 300); }
+                    }}
+                    className={`w-full h-12 rounded-2xl flex items-center justify-center gap-2 font-bold text-[13px] uppercase transition-all ${
+                      volverParkingId ? 'bg-[#e10600] text-white shadow-[0_4px_20px_rgba(225,6,0,0.4)] active:scale-[0.98]' : 'bg-white/10 text-white/30 cursor-not-allowed'
+                    }`}>
+                    <CornerDownRight size={16} /> Ir al Parking
+                  </button>
+                </div>
+              )}
+
+              {/* ── TRANSPORTE PÚBLICO TAB ── */}
+              {volverMode === 'tp' && (
+                <div className="space-y-4">
+                  {/* Train */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-xl">🚆</span>
+                      <p className="text-white font-bold text-[13px]">Rodalies R2 Nord · Montmeló</p>
+                    </div>
+                    <div className="bg-white/5 rounded-xl divide-y divide-white/5 overflow-hidden mb-2">
+                      {TRAIN_SCHEDULE.map((row, i) => (
+                        <div key={i} className="px-3 py-2">
+                          <p className="text-white/50 text-[9px] font-bold uppercase tracking-widest mb-1">→ {row.dest}</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {row.times.map(t => (
+                              <span key={t} className="bg-[#0078be]/20 text-[#60b3f8] text-[10px] font-bold px-2 py-0.5 rounded">{t}</span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <button onClick={() => {
+                      const poi = ALL_POIS.find(p => p.id === 'rodalies');
+                      if (poi) { setVolverMode(null); handleMarkerClick(poi); setTimeout(() => startNavigation(poi), 300); }
+                    }} className="w-full bg-[#0078be] text-white font-bold text-[11px] uppercase py-2 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-transform">
+                      <CornerDownRight size={14} /> Ir a la Estación
+                    </button>
+                  </div>
+
+                  {/* Bus */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-xl">🚌</span>
+                      <p className="text-white font-bold text-[13px]">Bus E26 · Parets del Vallès</p>
+                    </div>
+                    <div className="bg-white/5 rounded-xl divide-y divide-white/5 overflow-hidden mb-2">
+                      {BUS_SCHEDULE.map((row, i) => (
+                        <div key={i} className="px-3 py-2">
+                          <p className="text-white/50 text-[9px] font-bold uppercase tracking-widest mb-1">→ {row.dest}</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {row.times.map(t => (
+                              <span key={t} className="bg-green-900/30 text-green-400 text-[10px] font-bold px-2 py-0.5 rounded">{t}</span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <button onClick={() => {
+                      const poi = ALL_POIS.find(p => p.id === 'bus_e26');
+                      if (poi) { setVolverMode(null); handleMarkerClick(poi); setTimeout(() => startNavigation(poi), 300); }
+                    }} className="w-full bg-green-700 text-white font-bold text-[11px] uppercase py-2 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-transform">
+                      <CornerDownRight size={14} /> Ir a la Parada
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -901,25 +1099,13 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
                 )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {/* Context-aware CTA (only when not navigating/previewing) */}
+                {/* Primary CTA: Cómo llegar — always visible when not navigating */}
                 {sheetPhase !== 'navigate' && !isPreviewing && (
-                  <>
-                    {['menjar', 'experiència'].includes(selectedPOI.cat) || (selectedPOI.cat === 'servei' && !selectedPOI.id.startsWith('wc') && !selectedPOI.id.startsWith('med')) ? (
-                      <button onClick={() => onNotImplemented('Clic & Collect')}
-                        className="bg-[#e10600] text-white text-[10px] font-bold px-3 py-1.5 rounded-full active:scale-95 transition-transform">
-                        Clic & Collect
-                      </button>
-                    ) : selectedPOI.cat === 'transport' ? (
-                      <button onClick={() => onNotImplemented('Horarios')}
-                        className="bg-[#0078be] text-white text-[10px] font-bold px-3 py-1.5 rounded-full active:scale-95 transition-transform">
-                        🕒 Horarios
-                      </button>
-                    ) : null}
-                    <button onClick={() => startNavigation(selectedPOI)}
-                      className="w-8 h-8 rounded-full bg-[#e10600] flex items-center justify-center active:scale-95 transition-transform">
-                      <CornerDownRight size={14} className="text-white" />
-                    </button>
-                  </>
+                  <button onClick={() => startNavigation(selectedPOI)}
+                    className="flex items-center gap-2 bg-[#e10600] text-white text-[11px] font-black px-4 py-2 rounded-full active:scale-95 transition-transform shadow-[0_2px_12px_rgba(225,6,0,0.4)] uppercase tracking-wide">
+                    <CornerDownRight size={13} />
+                    Cómo llegar
+                  </button>
                 )}
 
                 {/* Previsualizar Ruta (only when in navigate mode AND route loaded) */}
@@ -1155,4 +1341,6 @@ export default function LiveMap({ onSOS, onChat, onNotImplemented, isListening, 
       )}
     </div>
   );
-}
+});
+
+export default LiveMap;

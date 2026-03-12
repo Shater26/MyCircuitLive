@@ -127,7 +127,8 @@ export default function AdminPanel({ onLogout }) {
   
   const saveLayout = () => {
      localStorage.setItem('admin_pois_layout', JSON.stringify(adminPois));
-     alert('Distribución guardada correctamente.');
+     window.dispatchEvent(new Event('storage'));
+     alert('Distribución guardada y sincronizada en vivo.');
   };
 
   // Handle real logout
@@ -561,8 +562,6 @@ export default function AdminPanel({ onLogout }) {
                         onDragEnd={e => {
                            const newPois = adminPois.map(p => p.id === poi.id ? {...p, lng: e.lngLat.lng, lat: e.lngLat.lat} : p);
                            setAdminPois(newPois);
-                           localStorage.setItem('admin_pois_layout', JSON.stringify(newPois)); // Live auto-sync
-                           window.dispatchEvent(new Event('storage'));
                         }}>
                        <div className={`flex flex-col items-center ${editModeActive ? 'cursor-grab active:cursor-grabbing hover:scale-125' : ''} transition-transform ${selectedPoiId === poi.id ? 'scale-125 drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]' : ''}`}>
                          <div className={`w-5 h-5 rounded-full flex items-center justify-center shadow border ${selectedPoiId === poi.id ? 'border-2 border-white' : 'border-white/50'}`}
@@ -578,14 +577,26 @@ export default function AdminPanel({ onLogout }) {
               {/* Right Sidebar - POI Editor */}
               {editModeActive && currentUserRole !== 'visualizador' && (
                  <div className="absolute right-0 top-0 bottom-0 w-96 bg-[#1e1e2d] border-l border-[#323248] z-20 flex flex-col shadow-[-10px_0_30px_rgba(0,0,0,0.3)] animate-in slide-in-from-right">
-                    <div className="p-4 border-b border-[#323248] flex justify-between items-center bg-[#1e1e2d]">
-                       <h3 className="font-bold text-white text-sm uppercase tracking-wide">Tipos de POI</h3>
-                       <button onClick={saveLayout} className="bg-[#e10600] flex items-center gap-2 hover:bg-red-600 font-bold text-white px-3 py-1.5 text-xs rounded shadow" title="Guardar distribución">
-                          <Save size={14}/> GUARDAR ESTADO
-                       </button>
+                    <div className="p-3 border-b border-[#323248] bg-[#1e1e2d]">
+                       <div className="flex justify-between items-center mb-3">
+                          <h3 className="font-bold text-[#a1a5b7] text-xs uppercase tracking-widest">Editor Panel</h3>
+                          <button onClick={saveLayout} className="bg-[#e10600] flex items-center gap-2 hover:bg-red-600 font-bold text-white px-2 py-1 text-[10px] rounded shadow-md" title="Publicar cambios en vivo">
+                             <Save size={12}/> APLICAR EN LÍNEA
+                          </button>
+                       </div>
+                       <div className="bg-[#131620] rounded-lg p-1 flex">
+                          <button onClick={() => setPoiSidebarTab('pois')} className={`flex-1 py-1.5 text-[9px] font-bold uppercase rounded-md transition-colors ${poiSidebarTab === 'pois' ? 'bg-[#2b2b40] text-white shadow' : 'text-[#a1a5b7] hover:text-white'}`}>
+                             Puntos de Interés
+                          </button>
+                          <button onClick={() => setPoiSidebarTab('saves')} className={`flex-1 py-1.5 text-[9px] font-bold uppercase rounded-md transition-colors ${poiSidebarTab === 'saves' ? 'bg-[#2b2b40] text-white shadow' : 'text-[#a1a5b7] hover:text-white'}`}>
+                             Prefabs
+                          </button>
+                       </div>
                     </div>
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                       {['tribuna', 'servei', 'parking', 'accés', 'menjar'].map(cat => {
+
+                    {poiSidebarTab === 'pois' ? (
+                       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                       {['tribuna', 'servei', 'parking', 'accés', 'menjar', 'store'].map(cat => {
                           const catPois = adminPois.filter(p => p.cat === cat);
                           return (
                              <div key={cat} className="bg-[#131620] border border-[#323248] rounded-xl overflow-hidden">
@@ -609,8 +620,6 @@ export default function AdminPanel({ onLogout }) {
                                                 onChange={e => {
                                                   const newPois = adminPois.map(p => p.id === poi.id ? {...p, name: e.target.value} : p);
                                                   setAdminPois(newPois);
-                                                  localStorage.setItem('admin_pois_layout', JSON.stringify(newPois));
-                                                  window.dispatchEvent(new Event('storage'));
                                                 }}
                                               />
                                            </div>
@@ -625,8 +634,6 @@ export default function AdminPanel({ onLogout }) {
                                                 onChange={e => {
                                                   const newPois = adminPois.map(p => p.id === poi.id ? {...p, lat: parseFloat(e.target.value)} : p);
                                                   setAdminPois(newPois);
-                                                  localStorage.setItem('admin_pois_layout', JSON.stringify(newPois));
-                                                  window.dispatchEvent(new Event('storage'));
                                                 }}
                                              />
                                            </div>
@@ -639,8 +646,6 @@ export default function AdminPanel({ onLogout }) {
                                                 onChange={e => {
                                                   const newPois = adminPois.map(p => p.id === poi.id ? {...p, lng: parseFloat(e.target.value)} : p);
                                                   setAdminPois(newPois);
-                                                  localStorage.setItem('admin_pois_layout', JSON.stringify(newPois));
-                                                  window.dispatchEvent(new Event('storage'));
                                                 }}
                                              />
                                            </div>
@@ -653,6 +658,60 @@ export default function AdminPanel({ onLogout }) {
                           );
                        })}
                     </div>
+                    ) : (
+                     <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                        <div className="bg-[#131620] border border-[#323248] p-4 rounded-xl mb-2 shadow-inner">
+                           <h4 className="text-white text-xs font-bold mb-2 uppercase tracking-widest">Crear Nuevo Prefab</h4>
+                           <div className="flex gap-2">
+                              <input type="text" id="newPrefabName" placeholder="Ej: F1_GP_2026" className="flex-1 bg-[#1e1e2d] border border-[#323248] rounded px-3 py-1.5 text-[10px] font-bold text-white outline-none focus:border-[#e10600] uppercase placeholder:normal-case"/>
+                              <button onClick={() => {
+                                 const name = document.getElementById('newPrefabName').value;
+                                 if (!name.trim()) return;
+                                 const newSaved = [...savedLayouts, { id: Date.now(), name, pois: adminPois, date: new Date().toISOString() }];
+                                 setSavedLayouts(newSaved);
+                                 localStorage.setItem('admin_poi_saves', JSON.stringify(newSaved));
+                                 document.getElementById('newPrefabName').value = '';
+                              }} className="bg-[#2b2b40] hover:bg-[#323248] text-white px-3 py-1.5 rounded text-[10px] font-bold transition border border-[#474761]">
+                                 Guardar
+                              </button>
+                           </div>
+                        </div>
+                        
+                        <div className="space-y-3">
+                           {savedLayouts.length === 0 && <p className="text-[10px] text-gray-500 text-center font-bold uppercase mt-8">No hay prefabs guardados</p>}
+                           {savedLayouts.map(save => (
+                              <div key={save.id} className="bg-[#131620] border border-[#323248] rounded-xl p-3 flex flex-col gap-2 group hover:border-[#474761] transition-colors relative overflow-hidden">
+                                 <div className="absolute left-0 top-0 h-full w-1 bg-blue-500/50"></div>
+                                 <div className="flex justify-between items-start pl-2">
+                                    <div>
+                                       <h4 className="text-white text-xs font-bold tracking-wide uppercase">{save.name}</h4>
+                                       <p className="text-[9px] text-[#a1a5b7] mt-0.5 font-bold">{new Date(save.date).toLocaleString()} • {save.pois?.length || 0} POIs</p>
+                                    </div>
+                                    <button onClick={() => {
+                                       if(confirm(`¿Eliminar prefab ${save.name}?`)) {
+                                          const newSaved = savedLayouts.filter(s => s.id !== save.id);
+                                          setSavedLayouts(newSaved);
+                                          localStorage.setItem('admin_poi_saves', JSON.stringify(newSaved));
+                                       }
+                                    }} className="text-[#a1a5b7] hover:text-[#e10600] transition">
+                                       <X size={14}/>
+                                    </button>
+                                 </div>
+                                 <div className="pl-2 mt-1">
+                                    <button onClick={() => {
+                                       if(confirm(`¿Cargar prefab ${save.name}? Se perderán los cambios locales no guardados.`)) {
+                                          setAdminPois(save.pois);
+                                       }
+                                    }} className="w-full bg-[#1e1e2d] hover:bg-[#2b2b40] border border-[#323248] hover:border-[#474761] text-blue-400 py-1.5 rounded text-[9px] font-bold uppercase transition flex items-center justify-center gap-2">
+                                       <Save size={12} className="rotate-180"/> 
+                                       Cargar Prefab
+                                    </button>
+                                 </div>
+                              </div>
+                           ))}
+                        </div>
+                     </div>
+                    )}
                  </div>
               )}
             </div>

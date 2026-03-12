@@ -150,7 +150,7 @@ const locations = {
     35: [41.5675, 2.2660], // Pelouse ext
     36: [41.5680, 2.2630], // Pelouse int
     37: [41.5690, 2.2650], // Escol Racc
-    38: [41.5732, 2.2555], # Acces 1
+    38: [41.5732, 2.2555], // Acces 1
     39: [41.5740, 2.2550], // Acces oest // wait, # is comment in python, in js //
     40: [41.5720, 2.2530], // Taquilles acces 5
     41: [41.5743, 2.2640], // Acces 2 trib H
@@ -194,10 +194,10 @@ for (const [num, data] of Object.entries(wcs)) {
     
     let fullName = data.name;
     if (data.floors.size > 0) {
-        fullName += \` (\${Array.from(data.floors).join(', ')})\`;
+        fullName += ` (${Array.from(data.floors).join(', ')})`;
     }
     
-    js_out += \`    { id: 'wc_ext_\${num}', name: 'Aseo \${num}', fullName: '\${fullName}', cat: 'servei', lat: \${lat}, lng: \${lng}, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },\\n\`;
+    js_out += `    { id: 'wc_ext_${num}', name: 'Aseo ${num}', fullName: '${fullName}', cat: 'servei', lat: ${lat}, lng: ${lng}, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },\n`;
 }
 
 fs.writeFileSync('C:/Users/Fernando/Desktop/web/src/data/wcs_gen.js', js_out);
