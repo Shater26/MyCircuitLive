@@ -4,10 +4,6 @@
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteCond %{REQUEST_URI} !^/api [NC]
-<<<<<<< HEAD
-=======
-  RewriteCond %{REQUEST_URI} !^/admin [NC]
->>>>>>> 9ccfe1820fd95432ba8c68d260a8d71e10a12034
+  RewriteCond %{REQUEST_URI} !^/api/ [NC]
   RewriteRule . /index.html [L]
 </IfModule>
