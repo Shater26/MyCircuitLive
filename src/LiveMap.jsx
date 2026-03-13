@@ -843,7 +843,7 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
 
       {/* LEFT CONTROLS */}
       {!selectedPOI && (
-        <div className="absolute left-3 bottom-6 z-20 flex flex-col gap-2">
+        <div className="absolute left-3 bottom-[90px] z-20 flex flex-col gap-2 transition-all">
           <button onClick={() => setShowSettings(s => !s)} className="w-10 h-10 bg-[#121524]/90 backdrop-blur-md rounded-xl border border-white/10 flex items-center justify-center shadow-lg active:scale-95 transition-transform">
             <Layers size={18} className="text-white" strokeWidth={1.5} />
           </button>
@@ -858,7 +858,7 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
 
       {/* MAP SETTINGS PANEL */}
       {showSettings && !selectedPOI && (
-        <div className="absolute left-3 bottom-[140px] z-30 w-56 bg-[#121524]/95 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl p-4">
+        <div className="absolute left-3 bottom-[220px] z-30 w-56 bg-[#121524]/95 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl p-4">
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-white font-bold text-[13px]">Ajustes de mapa</h4>
             <button onClick={() => setShowSettings(false)} className="text-white/40 hover:text-white"><X size={14} /></button>
@@ -901,7 +901,7 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
 
       {/* RIGHT CONTROLS */}
       {!selectedPOI && (
-        <div className="absolute right-3 bottom-6 z-20 flex flex-col gap-2">
+        <div className="absolute right-3 bottom-[90px] z-20 flex flex-col gap-2 transition-all">
           {/* Volver button */}
           <button onClick={() => setVolverMode('selector')}
             className="w-11 h-11 rounded-full bg-[#252639] border border-white/10 flex items-center justify-center shadow-xl active:scale-95 transition-transform">
