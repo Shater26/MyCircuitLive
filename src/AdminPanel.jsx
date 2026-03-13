@@ -133,11 +133,27 @@ export default function AdminPanel({ onLogout }) {
 
   // Handle real logout
   const handleRealLogout = () => {
-     localStorage.removeItem('admin_auth');
+     localStorage.setItem('admin_auth', 'false');
      localStorage.removeItem('admin_role');
      localStorage.removeItem('admin_name');
      setIsAuthenticated(false);
      onLogout();
+  };
+
+  // SVG icon path resolver
+  const resolveIconSrc = (poi) => {
+    const overrides = { 'rodalies': 'rodaliesrenfe', 'bus_e26': 'sagales' };
+    const name = overrides[poi.id] || poi.cat;
+    return `/poi-icons/${name}.svg`;
+  };
+
+  const PoiIcon = ({ poi, size = 18 }) => {
+    const [useSvg, setUseSvg] = useState(true);
+    const src = resolveIconSrc(poi);
+    if (useSvg) {
+      return <img src={src} width={size} height={size} alt={poi.cat} onError={() => setUseSvg(false)} className="object-contain" />;
+    }
+    return <span style={{ fontSize: size - 2 }}>{poi.emoji}</span>;
   };
 
   const pendingAlerts = [
@@ -532,70 +548,99 @@ export default function AdminPanel({ onLogout }) {
 
               {/* Map Container */}
               <div className={`flex-1 relative transition-all duration-300 ${editModeActive ? 'mr-96' : ''}`}>
-                <Map 
-                   initialViewState={{ longitude: 2.2611, latitude: 41.5700, zoom: 14.5, pitch: 45, bearing: -20 }}
-                   mapStyle="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
-                   style={{ width: '100%', height: '100%' }}
-                >
-                   {/* Heatmap overlay when active */}
-                   {heatMapActive && (
-                     <div className="absolute inset-0 z-10 pointer-events-none mix-blend-screen opacity-70"
-                          style={{
-                             background: 'radial-gradient(circle at 45% 45%, rgba(225,6,0,0.8) 0%, rgba(234,179,8,0.5) 20%, rgba(0,0,0,0) 40%), radial-gradient(circle at 60% 70%, rgba(225,6,0,0.6) 0%, rgba(234,179,8,0.3) 25%, rgba(0,0,0,0) 45%)',
-                             filter: 'blur(30px)'
-                          }} />
-                   )}
-                   
-                   {/* Real POIs from state (Filtered by search) */}
-                   {adminPois.filter(poi => poi.name.toLowerCase().includes(searchQuery.toLowerCase()) || poi.cat.toLowerCase().includes(searchQuery.toLowerCase())).map(poi => (
-                     <Marker key={poi.id} longitude={poi.lng} latitude={poi.lat} anchor="center" draggable={editModeActive}
-                        onClick={(e) => {
-                           e.originalEvent.stopPropagation();
-                           if (editModeActive && currentUserRole !== 'visualizador') {
-                              setSelectedPoiId(poi.id);
-                              // Scroll into view if ref exists
-                              if (poiRefs.current[poi.id]) {
-                                 poiRefs.current[poi.id].scrollIntoView({ behavior: 'smooth', block: 'center' });
-                              }
-                           }
-                        }}
-                        onDragEnd={e => {
-                           const newPois = adminPois.map(p => p.id === poi.id ? {...p, lng: e.lngLat.lng, lat: e.lngLat.lat} : p);
-                           setAdminPois(newPois);
-                        }}>
-                       <div className={`flex flex-col items-center ${editModeActive ? 'cursor-grab active:cursor-grabbing hover:scale-125' : ''} transition-transform ${selectedPoiId === poi.id ? 'scale-125 drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]' : ''}`}>
-                         <div className={`w-5 h-5 rounded-full flex items-center justify-center shadow border ${selectedPoiId === poi.id ? 'border-2 border-white' : 'border-white/50'}`}
-                              style={{ backgroundColor: poi.color }}>
-                           <span className="text-[10px]">{poi.emoji}</span>
+                  <Map 
+                     initialViewState={{ longitude: 2.2611, latitude: 41.5700, zoom: 14.5, pitch: 45, bearing: -20 }}
+                     mapStyle="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+                     style={{ width: '100%', height: '100%' }}
+                  >
+                     {/* Map Controls: Floating Pill Buttons */}
+                     <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+                        <button 
+                           onClick={() => setHeatMapActive(!heatMapActive)}
+                           className={`h-9 px-6 rounded-full flex items-center justify-center gap-2 backdrop-blur-md transition-all shadow-lg ${heatMapActive ? 'bg-[#e10600] text-white' : 'bg-[#1b1b29]/80 text-[#a1a5b7] border border-white/10'}`}
+                        >
+                           <TrendingUp size={16} />
+                        </button>
+                        <button 
+                           onClick={() => setEditModeActive(!editModeActive)}
+                           className={`h-9 px-6 rounded-full flex items-center justify-center gap-2 backdrop-blur-md transition-all shadow-lg ${editModeActive ? 'bg-blue-600 text-white' : 'bg-[#1b1b29]/80 text-[#a1a5b7] border border-white/10'}`}
+                        >
+                           <Edit3 size={16} />
+                        </button>
+                     </div>
+
+                     {/* Heatmap overlay when active */}
+                     {heatMapActive && (
+                       <div className="absolute inset-0 z-10 pointer-events-none mix-blend-screen opacity-70"
+                            style={{
+                               background: 'radial-gradient(circle at 45% 45%, rgba(225,6,0,0.8) 0%, rgba(234,179,8,0.5) 20%, rgba(0,0,0,0) 40%), radial-gradient(circle at 60% 70%, rgba(225,6,0,0.6) 0%, rgba(234,179,8,0.3) 25%, rgba(0,0,0,0) 45%)',
+                               filter: 'blur(30px)'
+                            }} />
+                     )}
+                     
+                     {/* Real POIs from state (Filtered by search & Generic Marker Cleanup) */}
+                     {adminPois
+                        .filter(poi => {
+                           const isSearchMatch = poi.name.toLowerCase().includes(searchQuery.toLowerCase()) || poi.cat.toLowerCase().includes(searchQuery.toLowerCase());
+                           const isGeneric = (poi.id.startsWith('marker_') && !poi.name);
+                           return isSearchMatch && !isGeneric;
+                        })
+                        .map(poi => (
+                       <Marker key={poi.id} longitude={poi.lng} latitude={poi.lat} anchor="center" draggable={editModeActive}
+                          onClick={(e) => {
+                             e.originalEvent.stopPropagation();
+                             if (editModeActive && currentUserRole !== 'visualizador') {
+                                setSelectedPoiId(poi.id);
+                                if (poiRefs.current[poi.id]) {
+                                   poiRefs.current[poi.id].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                }
+                             }
+                          }}
+                          onDragEnd={e => {
+                             const newPois = adminPois.map(p => p.id === poi.id ? {...p, lng: e.lngLat.lng, lat: e.lngLat.lat} : p);
+                             setAdminPois(newPois);
+                          }}>
+                         <div className={`flex flex-col items-center marker-poi ${editModeActive ? 'cursor-grab active:cursor-grabbing hover:scale-125' : ''} transition-transform ${selectedPoiId === poi.id ? 'scale-125 drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]' : ''}`}>
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center shadow-[0_4px_10px_rgba(0,0,0,0.4)] border-2 ${selectedPoiId === poi.id ? 'border-white' : 'border-white/20'}`}
+                                 style={{ backgroundColor: poi.color || '#e10600' }}>
+                               <PoiIcon poi={poi} size={20} />
+                            </div>
                          </div>
-                       </div>
-                     </Marker>
-                   ))}
-                </Map>
+                       </Marker>
+                     ))}
+                  </Map>
               </div>
 
               {/* Right Sidebar - POI Editor */}
               {editModeActive && currentUserRole !== 'visualizador' && (
                  <div className="absolute right-0 top-0 bottom-0 w-96 bg-[#1e1e2d] border-l border-[#323248] z-20 flex flex-col shadow-[-10px_0_30px_rgba(0,0,0,0.3)] animate-in slide-in-from-right">
-                    <div className="p-3 border-b border-[#323248] bg-[#1e1e2d]">
-                       <div className="flex justify-between items-center mb-3">
-                          <h3 className="font-bold text-[#a1a5b7] text-xs uppercase tracking-widest">Editor Panel</h3>
-                          <button onClick={saveLayout} className="bg-[#e10600] flex items-center gap-2 hover:bg-red-600 font-bold text-white px-2 py-1 text-[10px] rounded shadow-md" title="Publicar cambios en vivo">
-                             <Save size={12}/> APLICAR EN LÍNEA
-                          </button>
-                       </div>
-                       <div className="bg-[#131620] rounded-lg p-1 flex">
-                          <button onClick={() => setPoiSidebarTab('pois')} className={`flex-1 py-1.5 text-[9px] font-bold uppercase rounded-md transition-colors ${poiSidebarTab === 'pois' ? 'bg-[#2b2b40] text-white shadow' : 'text-[#a1a5b7] hover:text-white'}`}>
-                             Puntos de Interés
-                          </button>
-                          <button onClick={() => setPoiSidebarTab('saves')} className={`flex-1 py-1.5 text-[9px] font-bold uppercase rounded-md transition-colors ${poiSidebarTab === 'saves' ? 'bg-[#2b2b40] text-white shadow' : 'text-[#a1a5b7] hover:text-white'}`}>
-                             Prefabs
-                          </button>
-                       </div>
-                    </div>
+                     <div className="p-4 border-b border-[#323248] bg-[#1b1b29]">
+                        <div className="flex justify-between items-center mb-4">
+                           <h3 className="font-black text-white text-sm uppercase tracking-widest">Editor de Mapa</h3>
+                           {poiSidebarTab === 'pois' && (
+                              <button onClick={saveLayout} className="bg-[#e10600] flex items-center gap-2 hover:bg-red-600 font-bold text-white px-3 py-1.5 text-[11px] rounded shadow-md transition-colors">
+                                 <Save size={14}/> APLICAR EN LÍNEA
+                              </button>
+                           )}
+                        </div>
+                        <div className="bg-[#131620] rounded-xl p-1 flex gap-1">
+                           <button onClick={() => setPoiSidebarTab('pois')} className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all ${poiSidebarTab === 'pois' ? 'bg-[#2b2b40] text-white shadow-lg' : 'text-[#a1a5b7] hover:text-white'}`}>
+                              Puntos de Interés
+                           </button>
+                           <button onClick={() => setPoiSidebarTab('trazado')} className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all ${poiSidebarTab === 'trazado' ? 'bg-[#2b2b40] text-white shadow-lg' : 'text-[#a1a5b7] hover:text-white'}`}>
+                              Editar trazado
+                           </button>
+                        </div>
+                     </div>
 
-                    {poiSidebarTab === 'pois' ? (
-                       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                     {poiSidebarTab === 'pois' ? (
+                        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                           <button 
+                             onClick={() => alert('Seleccione un archivo CSV/TSV para importar POIs masivamente.')}
+                             className="w-full bg-[#3b4252] hover:bg-[#4c566a] text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs transition-colors mb-2"
+                           >
+                             <Smartphone size={16} /> Importar desde Hoja de Cálculo
+                           </button>
                        {['tribuna', 'servei', 'parking', 'accés', 'menjar', 'store'].map(cat => {
                           const catPois = adminPois.filter(p => p.cat === cat);
                           return (
@@ -657,61 +702,80 @@ export default function AdminPanel({ onLogout }) {
                              </div>
                           );
                        })}
-                    </div>
-                    ) : (
-                     <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                        <div className="bg-[#131620] border border-[#323248] p-4 rounded-xl mb-2 shadow-inner">
-                           <h4 className="text-white text-xs font-bold mb-2 uppercase tracking-widest">Crear Nuevo Prefab</h4>
-                           <div className="flex gap-2">
-                              <input type="text" id="newPrefabName" placeholder="Ej: F1_GP_2026" className="flex-1 bg-[#1e1e2d] border border-[#323248] rounded px-3 py-1.5 text-[10px] font-bold text-white outline-none focus:border-[#e10600] uppercase placeholder:normal-case"/>
-                              <button onClick={() => {
-                                 const name = document.getElementById('newPrefabName').value;
-                                 if (!name.trim()) return;
-                                 const newSaved = [...savedLayouts, { id: Date.now(), name, pois: adminPois, date: new Date().toISOString() }];
-                                 setSavedLayouts(newSaved);
-                                 localStorage.setItem('admin_poi_saves', JSON.stringify(newSaved));
-                                 document.getElementById('newPrefabName').value = '';
-                              }} className="bg-[#2b2b40] hover:bg-[#323248] text-white px-3 py-1.5 rounded text-[10px] font-bold transition border border-[#474761]">
-                                 Guardar
+                     </div>
+                     ) : poiSidebarTab === 'trazado' ? (
+                        <div className="flex-1 p-6 flex flex-col items-center justify-center text-center space-y-6">
+                           <div className="w-16 h-16 bg-[#2b2b40] rounded-full flex items-center justify-center mb-2">
+                              <MapPin size={32} className="text-[#a1a5b7]" />
+                           </div>
+                           <h4 className="text-white font-bold text-base">Edición de Trazado y Límites</h4>
+                           <p className="text-[#a1a5b7] text-xs leading-relaxed max-w-[240px]">
+                              Defina polígonos de límites del recinto y marque viales caminables para el motor de navegación.
+                           </p>
+                           
+                           <div className="w-full space-y-3 pt-4">
+                              <button onClick={() => alert('Modo de dibujo de límites activado')} className="w-full bg-[#2b2b40] hover:bg-[#323248] text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-white/5 transition-all">
+                                 <Grid size={16} /> Definir Límites Recinto
+                              </button>
+                              <button onClick={() => alert('Modo de marcado de viales activado')} className="w-full bg-[#2b2b40] hover:bg-[#323248] text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-white/5 transition-all">
+                                 <Radio size={16} /> Marcar Viales Caminables
                               </button>
                            </div>
                         </div>
-                        
-                        <div className="space-y-3">
-                           {savedLayouts.length === 0 && <p className="text-[10px] text-gray-500 text-center font-bold uppercase mt-8">No hay prefabs guardados</p>}
-                           {savedLayouts.map(save => (
-                              <div key={save.id} className="bg-[#131620] border border-[#323248] rounded-xl p-3 flex flex-col gap-2 group hover:border-[#474761] transition-colors relative overflow-hidden">
-                                 <div className="absolute left-0 top-0 h-full w-1 bg-blue-500/50"></div>
-                                 <div className="flex justify-between items-start pl-2">
-                                    <div>
-                                       <h4 className="text-white text-xs font-bold tracking-wide uppercase">{save.name}</h4>
-                                       <p className="text-[9px] text-[#a1a5b7] mt-0.5 font-bold">{new Date(save.date).toLocaleString()} • {save.pois?.length || 0} POIs</p>
-                                    </div>
-                                    <button onClick={() => {
-                                       if(confirm(`¿Eliminar prefab ${save.name}?`)) {
-                                          const newSaved = savedLayouts.filter(s => s.id !== save.id);
-                                          setSavedLayouts(newSaved);
-                                          localStorage.setItem('admin_poi_saves', JSON.stringify(newSaved));
-                                       }
-                                    }} className="text-[#a1a5b7] hover:text-[#e10600] transition">
-                                       <X size={14}/>
-                                    </button>
-                                 </div>
-                                 <div className="pl-2 mt-1">
-                                    <button onClick={() => {
-                                       if(confirm(`¿Cargar prefab ${save.name}? Se perderán los cambios locales no guardados.`)) {
-                                          setAdminPois(save.pois);
-                                       }
-                                    }} className="w-full bg-[#1e1e2d] hover:bg-[#2b2b40] border border-[#323248] hover:border-[#474761] text-blue-400 py-1.5 rounded text-[9px] font-bold uppercase transition flex items-center justify-center gap-2">
-                                       <Save size={12} className="rotate-180"/> 
-                                       Cargar Prefab
-                                    </button>
-                                 </div>
+                     ) : (
+                        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                           <div className="bg-[#131620] border border-[#323248] p-4 rounded-xl mb-2 shadow-inner">
+                              <h4 className="text-white text-xs font-bold mb-2 uppercase tracking-widest">Crear Nuevo Prefab</h4>
+                              <div className="flex gap-2">
+                                 <input type="text" id="newPrefabName" placeholder="Ej: F1_GP_2026" className="flex-1 bg-[#1e1e2d] border border-[#323248] rounded px-3 py-1.5 text-[10px] font-bold text-white outline-none focus:border-[#e10600] uppercase placeholder:normal-case"/>
+                                 <button onClick={() => {
+                                    const name = document.getElementById('newPrefabName').value;
+                                    if (!name.trim()) return;
+                                    const newSaved = [...savedLayouts, { id: Date.now(), name, pois: adminPois, date: new Date().toISOString() }];
+                                    setSavedLayouts(newSaved);
+                                    localStorage.setItem('admin_poi_saves', JSON.stringify(newSaved));
+                                    document.getElementById('newPrefabName').value = '';
+                                 }} className="bg-[#2b2b40] hover:bg-[#323248] text-white px-3 py-1.5 rounded text-[10px] font-bold transition border border-[#474761]">
+                                    Guardar
+                                 </button>
                               </div>
-                           ))}
+                           </div>
+                           
+                           <div className="space-y-3">
+                              {savedLayouts.length === 0 && <p className="text-[10px] text-gray-500 text-center font-bold uppercase mt-8">No hay prefabs guardados</p>}
+                              {savedLayouts.map(save => (
+                                 <div key={save.id} className="bg-[#131620] border border-[#323248] rounded-xl p-3 flex flex-col gap-2 group hover:border-[#474761] transition-colors relative overflow-hidden">
+                                    <div className="absolute left-0 top-0 h-full w-1 bg-blue-500/50"></div>
+                                    <div className="flex justify-between items-start pl-2">
+                                       <div>
+                                          <h4 className="text-white text-xs font-bold tracking-wide uppercase">{save.name}</h4>
+                                          <p className="text-[9px] text-[#a1a5b7] mt-0.5 font-bold">{new Date(save.date).toLocaleString()} • {save.pois?.length || 0} POIs</p>
+                                       </div>
+                                       <button onClick={() => {
+                                          if(confirm(`¿Eliminar prefab ${save.name}?`)) {
+                                             const newSaved = savedLayouts.filter(s => s.id !== save.id);
+                                             setSavedLayouts(newSaved);
+                                             localStorage.setItem('admin_poi_saves', JSON.stringify(newSaved));
+                                          }
+                                       }} className="text-[#a1a5b7] hover:text-[#e10600] transition">
+                                          <X size={14}/>
+                                       </button>
+                                    </div>
+                                    <div className="pl-2 mt-1">
+                                       <button onClick={() => {
+                                          if(confirm(`¿Cargar prefab ${save.name}? Se perderán los cambios locales no guardados.`)) {
+                                             setAdminPois(save.pois);
+                                          }
+                                       }} className="w-full bg-[#1e1e2d] hover:bg-[#2b2b40] border border-[#323248] hover:border-[#474761] text-blue-400 py-1.5 rounded text-[9px] font-bold uppercase transition flex items-center justify-center gap-2">
+                                          <Save size={12} className="rotate-180"/> 
+                                          Cargar Prefab
+                                       </button>
+                                    </div>
+                                 </div>
+                              ))}
+                           </div>
                         </div>
-                     </div>
-                    )}
+                     ) }
                  </div>
               )}
             </div>

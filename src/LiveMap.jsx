@@ -624,27 +624,7 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
 
 
 
-          {/* Turn labels */}
-          <Source id="turn-labels" type="geojson" data={TURN_LABELS}>
-            <Layer id="turn-label-bg" type="circle" paint={{
-              'circle-radius': 10,
-              'circle-color': '#121524',
-              'circle-opacity': 0.8,
-              'circle-stroke-color': '#e10600',
-              'circle-stroke-width': 1.5,
-            }} minzoom={14.5} />
-            <Layer id="turn-label-text" type="symbol" layout={{
-              'text-field': ['get', 'label'],
-              'text-size': 9,
-              'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'],
-              'text-anchor': 'center',
-              'text-allow-overlap': true,
-            }} paint={{
-              'text-color': '#ffffff',
-              'text-halo-color': '#121524',
-              'text-halo-width': 1,
-            }} minzoom={14.5} />
-          </Source>
+          {/* Turn labels removed per user request */}
 
           {/* Enhanced building outlines for circuit area */}
           {mapType !== 'satellite' && (
@@ -1070,135 +1050,133 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
           className="absolute bottom-0 left-0 right-0 z-30 bg-[#121524] rounded-t-3xl border-t border-white/10 shadow-[0_-10px_40px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col"
           style={{ height: sheetHeight, transition: isDragging ? 'none' : 'height 0.3s ease-out' }}
         >
-          {/* Drag handle */}
+          {/* Draggable Header Area */}
           <div
-            className="flex items-center justify-center py-2.5 cursor-grab active:cursor-grabbing shrink-0"
+            className="cursor-grab active:cursor-grabbing shrink-0 bg-[#121524] z-10"
             onMouseDown={(e) => onDragStart(e.clientY)}
             onTouchStart={(e) => onDragStart(e.touches[0].clientY)}
             onTouchMove={(e) => onDragMove(e.touches[0].clientY)}
             onTouchEnd={onDragEnd}
           >
-            <div className="w-10 h-1 bg-white/30 rounded-full"></div>
-          </div>
+            {/* Drag handle */}
+            <div className="flex items-center justify-center py-2.5">
+              <div className="w-10 h-1 bg-white/30 rounded-full"></div>
+            </div>
 
-          {/* Scrollable content */}
-          <div className="flex-1 overflow-y-auto scrollbar-hide">
-
-            {/* ── PHASE 1: PEEK BAR ── always visible */}
-            <div className="px-4 flex items-center gap-3">
-              <button onClick={handleCloseNavigation} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center active:scale-95 transition-transform shrink-0">
+            {/* Header: Arrow / Title / RouteCTA */}
+            <div className="px-4 flex items-start gap-3 pb-2">
+              <button onClick={handleCloseNavigation} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center active:scale-95 transition-transform shrink-0 mt-0.5">
                 {sheetPhase === 'navigate' ? <ChevronLeft size={16} className="text-white" /> : <X size={16} className="text-white" />}
               </button>
               <div className="flex-1 min-w-0">
-                <h3 className="text-white font-black text-[15px] uppercase truncate">{selectedPOI.shortName || selectedPOI.name}</h3>
+                <h3 className="text-white font-black text-[18px] uppercase leading-tight">{selectedPOI.shortName || selectedPOI.name}</h3>
                 {sheetPhase === 'navigate' && routeData && (
-                  <p className="text-white/40 text-[11px] truncate">{routeData.duration} min · {routeData.distance}m a pie</p>
+                  <p className="text-white/40 text-[11px] truncate mt-0.5">{routeData.duration} min · {routeData.distance}m a pie</p>
                 )}
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {/* Primary CTA: Cómo llegar — always visible when not navigating */}
+              <div className="shrink-0 flex items-start">
                 {sheetPhase !== 'navigate' && !isPreviewing && (
-                  <button onClick={() => startNavigation(selectedPOI)}
-                    className="flex items-center gap-2 bg-[#e10600] text-white text-[11px] font-black px-4 py-2 rounded-full active:scale-95 transition-transform shadow-[0_2px_12px_rgba(225,6,0,0.4)] uppercase tracking-wide">
-                    <CornerDownRight size={13} />
-                    Cómo llegar
+                  <button onClick={() => startNavigation(selectedPOI)} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}
+                    className="w-9 h-9 rounded-full bg-[#e10600] flex items-center justify-center shadow-[0_2px_12px_rgba(225,6,0,0.4)] active:scale-95 transition-transform">
+                    <CornerDownRight size={14} className="text-white" />
                   </button>
                 )}
-
-                {/* Previsualizar Ruta (only when in navigate mode AND route loaded) */}
                 {sheetPhase === 'navigate' && routeData && !isPreviewing && (
-                  <button onClick={startPreview}
+                  <button onClick={startPreview} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}
                     className="border border-white/20 bg-transparent text-white text-[11px] font-bold px-4 py-1.5 rounded-full active:scale-95 transition-transform whitespace-nowrap">
                     Previsualizar ruta
                   </button>
                 )}
-                
-                {/* Detener Preview (only when previewing) */}
                 {isPreviewing && (
-                  <button onClick={stopPreview}
+                  <button onClick={stopPreview} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}
                     className="bg-[#e10600] text-white text-[11px] font-bold px-4 py-1.5 rounded-full active:scale-95 transition-transform flex items-center gap-1">
                     <X size={12} /> Detener
                   </button>
                 )}
-
-                 {/* Keep navigate button visible but disabled/changed during preview? Actually just hide it as done above or show it as a play icon */}
-                 {sheetPhase === 'navigate' && !isPreviewing && (
-                    <button className="w-8 h-8 rounded-full bg-[#e10600] flex items-center justify-center active:scale-95 transition-transform"
-                      onClick={() => onNotImplemented('Iniciar Navegación Real')}>
-                      <CornerDownRight size={14} className="text-white" />
-                    </button>
-                 )}
               </div>
             </div>
+          </div>
 
-            {/* ── PHASE 2: HALF ── info chips + details (visible when >= half) */}
-            {sheetHeight > SNAP_PEEK + 30 && sheetPhase !== 'navigate' && (
-              <div className="px-4 mt-4">
-                {/* Status row */}
-                <div className="flex items-center gap-2 mb-3">
+          {/* Scrollable content (Loads instantly) */}
+          <div className="flex-1 overflow-y-auto scrollbar-hide px-4 pb-20">
+            {sheetPhase !== 'navigate' && (
+              <>
+                {/* ESTADO */}
+                <div className="flex items-center gap-2 mb-4 mt-2">
                   {selectedPOI.cat === 'parking' ? (
-                    <span className="flex items-center gap-1 text-[11px] font-bold text-blue-400">
-                      <div className="w-1.5 h-1.5 bg-blue-400 rounded-full"></div>Plazas disponibles
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-blue-400">
+                      <div className="w-2 h-2 bg-blue-400 rounded-full"></div>Plazas disponibles
                     </span>
                   ) : selectedPOI.cat === 'transport' ? (
-                    <span className="flex items-center gap-1 text-[11px] font-bold text-[#0078be]">
-                      <div className="w-1.5 h-1.5 bg-[#0078be] rounded-full"></div>En servicio
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#0078be]">
+                      <div className="w-2 h-2 bg-[#0078be] rounded-full"></div>En servicio
                     </span>
                   ) : selectedPOI.cat === 'accés' ? (
-                    <span className="flex items-center gap-1 text-[11px] font-bold text-green-400">
-                      <div className="w-1.5 h-1.5 bg-green-400 rounded-full"></div>Puerta abierta
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-green-400">
+                      <div className="w-2 h-2 bg-green-400 rounded-full"></div>Puerta abierta
                     </span>
                   ) : (
-                    <span className="flex items-center gap-1 text-[11px] font-bold text-green-400">
-                      <div className="w-1.5 h-1.5 bg-green-400 rounded-full"></div>ABIERTO
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-green-400">
+                      <div className="w-2 h-2 bg-green-400 rounded-full"></div>ABIERTO
                     </span>
                   )}
-                  <span className="text-white/40 text-[11px]">{selectedPOI.fullName}</span>
                   <span className="text-white/30 text-[11px] ml-auto">{selectedPOI.distance}m · {selectedPOI.time} min</span>
                 </div>
 
-                {/* Info chips row */}
-                <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-2">
+                {/* BOTONES CÓMO LLEGAR (Primary big button) */}
+                <button onClick={() => startNavigation(selectedPOI)}
+                  className="w-full h-12 bg-[#e10600] rounded-xl flex items-center justify-center gap-2 shadow-[0_4px_20px_rgba(225,6,0,0.4)] active:scale-[0.98] transition-transform mb-5 relative z-10">
+                  <CornerDownRight size={16} className="text-white" />
+                  <span className="text-white font-bold text-[13px] uppercase tracking-wide">Cómo llegar</span>
+                </button>
+
+                {/* VENTANAS/TABS & ACCIONES (Compact Row) */}
+                <div className="flex gap-2 overflow-x-auto scrollbar-hide mb-4 pb-1">
                   {['Descripción', 'Fotos', 'Horarios'].map((tab) => (
                     <button key={tab}
-                      onClick={() => { setActiveTab(tab); setSheetPhase('full'); setSheetHeight(SNAP_FULL); }}
-                      className={`text-[11px] font-semibold px-3 py-1.5 rounded-full whitespace-nowrap transition-all ${
+                      onClick={() => { setActiveTab(tab); if(sheetHeight < SNAP_HALF) { setSheetHeight(SNAP_FULL); setSheetPhase('full'); } }}
+                      className={`text-[12px] font-semibold px-4 py-2 rounded-full whitespace-nowrap transition-all ${
                         activeTab === tab ? 'bg-[#e10600] text-white' : 'bg-white/5 text-white/60 border border-white/10'
                       }`}>
                       {tab}
                     </button>
                   ))}
-                </div>
-
-                {/* Quick action icons — adapted per category */}
-                <div className="flex items-center gap-3 mt-2">
-                  <button onClick={() => setBookmarked(b => !b)}
-                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${bookmarked ? 'bg-[#e10600] text-white' : 'bg-white/10 text-white/50'}`}>
-                    <span className="text-[14px]">{bookmarked ? '★' : '☆'}</span>
-                  </button>
-                  <button onClick={() => onNotImplemented('Compartir')}
-                    className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white/50">
-                    <span className="text-[14px]">↗</span>
-                  </button>
-                  {!['parking', 'accés'].includes(selectedPOI.cat) && !selectedPOI.id.startsWith('wc') && (
-                    <button onClick={() => onNotImplemented('Llamar')}
-                      className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white/50">
-                      <span className="text-[14px]">📞</span>
+                  
+                  {/* Action Buttons (Inline Icons) */}
+                  <div className="flex gap-2 ml-auto shrink-0 border-l border-white/10 pl-2">
+                    <button onClick={() => setBookmarked(b => !b)} className={`w-9 h-9 rounded-full flex items-center justify-center transition-all bg-white/5 border border-white/10 ${bookmarked ? 'text-[#e10600]' : 'text-white/60 hover:bg-white/10'}`}>
+                      <span className="text-[16px] leading-none mb-0.5">{bookmarked ? '★' : '☆'}</span>
                     </button>
-                  )}
+                    <button onClick={() => onNotImplemented('Compartir')} className="w-9 h-9 rounded-full flex items-center justify-center transition-all bg-white/5 border border-white/10 text-white/60 hover:bg-white/10">
+                      <span className="text-[16px] leading-none">↗</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
 
-            {/* ── PHASE 3: FULL DETAIL ── photos, rating, hours (visible when full) */}
-            {sheetPhase === 'full' && sheetHeight > SNAP_HALF + 50 && (
-              <div className="px-4 mt-4 mb-20">
-                
-                {/* Dynamic Content based on activeTab */}
+                {/* TAB CONTENT */}
+                {activeTab === 'Descripción' && (
+                  <div className="mb-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="text-white font-black text-[20px]">4.0</span>
+                      <div className="flex gap-0.5">
+                        {[1,2,3,4,5].map(s => (
+                          <span key={s} className={`text-[12px] ${s <= 4 ? 'text-[#f5a623]' : 'text-white/20'}`}>★</span>
+                        ))}
+                      </div>
+                      <span className="text-white/40 text-[11px] ml-1">(42 reseñas)</span>
+                    </div>
+                    <div className="mb-6">
+                      <p className="text-white/60 text-[12px] leading-relaxed">
+                        {selectedPOI.fullName}. Disfruta de la mejor experiencia y vistas en esta localización. Cuenta con todos los servicios necesarios para tu comodidad.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {activeTab === 'Fotos' && (
                   <div className="grid grid-cols-3 gap-1.5 mb-4">
                     {[1,2,3,4,5].map(i => (
-                      <div key={i} className={`bg-white/10 rounded-lg overflow-hidden ${i <= 2 ? 'aspect-[4/3]' : 'aspect-square'} ${i <= 2 ? 'col-span-1' : ''}`}>
+                      <div key={i} className={`bg-white/10 rounded-lg overflow-hidden ${i <= 2 ? 'aspect-[4/3] col-span-1' : 'aspect-square'}`}>
                         {selectedPOI.image ? (
                           <img src={selectedPOI.image} alt="" className="w-full h-full object-cover" />
                         ) : (
@@ -1209,27 +1187,6 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
                       </div>
                     ))}
                   </div>
-                )}
-
-                {activeTab === 'Descripción' && (
-                  <>
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="text-white font-black text-[20px]">4.0</span>
-                      <div className="flex gap-0.5">
-                        {[1,2,3,4,5].map(s => (
-                          <span key={s} className={`text-[12px] ${s <= 4 ? 'text-[#f5a623]' : 'text-white/20'}`}>★</span>
-                        ))}
-                      </div>
-                      <span className="text-white/40 text-[11px] ml-1">(42 reseñas)</span>
-                    </div>
-                    <div className="bg-white/5 rounded-xl p-3 mb-3 border border-white/5">
-                      <p className="text-white/40 text-[10px] font-bold uppercase mb-1">Dirección</p>
-                      <p className="text-white text-[13px]">Circuit de Barcelona-Catalunya, Montmeló</p>
-                    </div>
-                    <p className="text-white/60 text-[12px] leading-relaxed mb-4">
-                      {selectedPOI.fullName}. Disfruta de la mejor experiencia y vistas en esta localización. Cuenta con todos los servicios necesarios para tu comodidad.
-                    </p>
-                  </>
                 )}
 
                 {activeTab === 'Horarios' && (
@@ -1243,13 +1200,14 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
                   </div>
                 )}
 
-                {/* Always visible bottom CTA in full view */}
-                <button onClick={() => startNavigation(selectedPOI)}
-                  className="w-full h-12 bg-[#e10600] rounded-2xl flex items-center justify-center gap-2 shadow-[0_4px_20px_rgba(225,6,0,0.4)] active:scale-[0.98] transition-transform mt-4 mb-8 relative z-10">
-                  <CornerDownRight size={16} className="text-white" />
-                  <span className="text-white font-bold text-[13px] uppercase">Cómo llegar</span>
-                </button>
-              </div>
+
+
+                {/* DIRECCIÓN */}
+                <div className="mb-4 mt-2">
+                  <p className="text-white/40 text-[10px] font-bold uppercase mb-1">Dirección / Ref</p>
+                  <p className="text-white text-[13px] font-medium">{selectedPOI.fullName}</p>
+                </div>
+              </>
             )}
 
             {/* ── PHASE 4: NAVIGATION ── route planning */}

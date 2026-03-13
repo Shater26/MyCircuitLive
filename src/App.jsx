@@ -954,7 +954,7 @@ export default function App() {
         </div>
 
         {/* NAVEGACIÓN INFERIOR (Footer) */}
-        <div className={`absolute bottom-0 left-0 right-0 h-[72px] bg-[#1d202f] border-t border-gray-800 flex justify-around items-center px-1 z-20 ${activeTab === 'event_detail' ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} transition-all duration-300`}>
+        <div className={`absolute bottom-0 left-0 w-full h-[72px] bg-[#1d202f] border-t border-gray-800 flex justify-around items-center px-1 z-20 ${activeTab === 'event_detail' ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} transition-all duration-300`}>
           {navigationItems.map((item) => (
             <button key={item.id} onClick={() => setActiveTab(item.id)} className={`flex flex-col items-center justify-center w-full h-full gap-1 transition-colors ${activeTab === item.id ? 'text-white' : 'text-[#858896] hover:text-white'}`}>
               <item.icon size={22} strokeWidth={1.5} />
