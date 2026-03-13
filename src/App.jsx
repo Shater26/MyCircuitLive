@@ -954,7 +954,7 @@ export default function App() {
         </div>
 
         {/* NAVEGACIÓN INFERIOR (Footer) */}
-        <div className={`absolute bottom-0 left-0 w-full h-[72px] bg-[#1d202f] border-t border-gray-800 flex justify-around items-center px-1 z-20 ${activeTab === 'event_detail' ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} transition-all duration-300`}>
+        <div className={`fixed sm:absolute bottom-0 left-0 w-full h-[72px] bg-[#1d202f] border-t border-gray-800 flex justify-around items-center px-1 z-20 ${activeTab === 'event_detail' ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} transition-all duration-300`}>
           {navigationItems.map((item) => (
             <button key={item.id} onClick={() => setActiveTab(item.id)} className={`flex flex-col items-center justify-center w-full h-full gap-1 transition-colors ${activeTab === item.id ? 'text-white' : 'text-[#858896] hover:text-white'}`}>
               <item.icon size={22} strokeWidth={1.5} />
@@ -964,7 +964,7 @@ export default function App() {
         </div>
 
         {/* BOTÓN FLOTANTE COMPRAR ENTRADAS */}
-        <div className={`absolute bottom-0 left-0 right-0 z-40 transition-transform duration-300 ${activeTab === 'event_detail' ? 'translate-y-0' : 'translate-y-full'}`}>
+        <div className={`fixed sm:absolute bottom-0 left-0 right-0 z-40 transition-transform duration-300 ${activeTab === 'event_detail' ? 'translate-y-0' : 'translate-y-full'}`}>
           <button
             onClick={() => setActiveTab('ticket_selection')}
             className="w-full h-[88px] bg-[#e10600] flex items-center justify-between px-8 rounded-t-[2.5rem] relative overflow-hidden active:brightness-90 transition-all"
@@ -982,7 +982,7 @@ export default function App() {
         </div>
 
         {/* NOTIFICACIONES / TOAST */}
-        <div className={`absolute bottom-[95px] left-0 right-0 px-4 transition-all duration-300 z-50 ${toast.show ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0 pointer-events-none'}`}>
+        <div className={`fixed sm:absolute bottom-[95px] left-0 right-0 px-4 transition-all duration-300 z-50 ${toast.show ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0 pointer-events-none'}`}>
           <div className="bg-[#1e1e1e] text-white px-5 py-4 rounded-lg shadow-2xl flex items-center justify-between mx-auto w-full border-l-4 border-[#e10600]">
             <span className="text-[14px] leading-snug font-medium">{toast.message}</span>
           </div>
