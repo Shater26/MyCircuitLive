@@ -109,26 +109,72 @@ export default function AdminPanel({ onLogout }) {
     }
   };
 
+  // Routing Paths State
+  const [pathsFeatureCollection, setPathsFeatureCollection] = useState({ type: 'FeatureCollection', features: [] });
+  const [isDrawingPath, setIsDrawingPath] = useState(false);
+  const [currentLineCoords, setCurrentLineCoords] = useState([]);
+  
+  useEffect(() => {
+     fetch('/api/paths.php')
+      .then(res => res.json())
+      .then(data => {
+         if (data && data.type === 'FeatureCollection') {
+             setPathsFeatureCollection(data);
+         }
+      })
+      .catch(console.error);
+  }, []);
+
   // Map & POI State
-  const [adminPois, setAdminPois] = useState(() => {
-     const saved = localStorage.getItem('admin_pois_layout');
-     return saved ? JSON.parse(saved) : POIS;
-  });
+  const [adminPois, setAdminPois] = useState([]);
+  const [savedLayouts, setSavedLayouts] = useState([]);
+  
+  // Load data from API on mount
+  useEffect(() => {
+     fetch('/api/pois.php')
+      .then(res => res.json())
+      .then(data => {
+         if (!data.error && Array.isArray(data)) {
+            setAdminPois(data.length > 0 ? data : POIS);
+         }
+      })
+      .catch(console.error);
+      
+     fetch('/api/prefabs.php')
+      .then(res => res.json())
+      .then(data => {
+         if (!data.error && Array.isArray(data)) {
+            setSavedLayouts(data);
+         }
+      })
+      .catch(console.error);
+  }, []);
+
   const [heatMapActive, setHeatMapActive] = useState(false);
   const [editModeActive, setEditModeActive] = useState(false);
   const [selectedPoiId, setSelectedPoiId] = useState(null);
   const [poiSidebarTab, setPoiSidebarTab] = useState('pois'); // 'pois' or 'saves'
-  const [savedLayouts, setSavedLayouts] = useState(() => {
-     const saves = localStorage.getItem('admin_poi_saves');
-     return saves ? JSON.parse(saves) : [];
-  });
   
   const poiRefs = React.useRef({});
   
   const saveLayout = () => {
-     localStorage.setItem('admin_pois_layout', JSON.stringify(adminPois));
-     window.dispatchEvent(new Event('storage'));
-     alert('Distribución guardada y sincronizada en vivo.');
+     fetch('/api/pois.php?action=bulk_sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(adminPois)
+     })
+     .then(res => res.json())
+     .then(data => {
+        if (data.success) {
+           alert('Distribución guardada y sincronizada globalmente.');
+        } else {
+           alert('Error al guardar: ' + (data.error || 'Desconocido'));
+        }
+     })
+     .catch(err => {
+        console.error(err);
+        alert('Error de conexión al sincronizar.');
+     });
   };
 
   const handleImportCSV = () => {
@@ -325,7 +371,69 @@ export default function AdminPanel({ onLogout }) {
            </div>
         </div>
      );
-  }
+   };
+
+   // Helper: Map Click Handler for Drawing
+   const handleMapClick = (e) => {
+      if (!isDrawingPath) return;
+      const { lng, lat } = e.lngLat;
+      
+      // Basic snapping: If clicked near an existing point, snap to it.
+      let snappedLng = lng;
+      let snappedLat = lat;
+      const snapDist = 0.00015; // approx 15 meters
+      
+      pathsFeatureCollection.features.forEach(f => {
+         if (f.geometry.type === 'LineString') {
+            f.geometry.coordinates.forEach(c => {
+               if (Math.abs(c[0] - lng) < snapDist && Math.abs(c[1] - lat) < snapDist) {
+                  snappedLng = c[0];
+                  snappedLat = c[1];
+               }
+            });
+         }
+      });
+      
+      if (currentLineCoords.length > 0) {
+         const lastPt = currentLineCoords[currentLineCoords.length - 1];
+         if (Math.abs(lastPt[0] - lng) < snapDist && Math.abs(lastPt[1] - lat) < snapDist) {
+            snappedLng = lastPt[0];
+            snappedLat = lastPt[1];
+         }
+      }
+
+      setCurrentLineCoords(prev => [...prev, [snappedLng, snappedLat]]);
+   };
+
+   // Complete the current drawing line
+   const finishCurrentLine = () => {
+      if (currentLineCoords.length > 1) {
+         const newLine = {
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: [...currentLineCoords] },
+            properties: { id: Date.now() }
+         };
+         setPathsFeatureCollection(prev => ({
+            ...prev,
+            features: [...prev.features, newLine]
+         }));
+      }
+      setCurrentLineCoords([]);
+   };
+
+   // Save Paths to API
+   const savePathsToDB = () => {
+      fetch('/api/paths.php', {
+         method: 'POST',
+         headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify(pathsFeatureCollection)
+      })
+      .then(res => res.json())
+      .then(data => {
+         if (data.success) alert('Viales caminables guardados en la BD y sincronizados.');
+         else alert('Error guardando viales.');
+      });
+   };
 
   return (
     <div className="bg-[#131620] text-[#a1a5b7] font-sans h-screen flex overflow-hidden">
@@ -580,8 +688,10 @@ export default function AdminPanel({ onLogout }) {
               <div className={`flex-1 relative transition-all duration-300 ${editModeActive ? 'mr-96' : ''}`}>
                   <Map 
                      initialViewState={{ longitude: 2.2611, latitude: 41.5700, zoom: 14.5, pitch: 45, bearing: -20 }}
-                     mapStyle="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+                     mapStyle="mapbox://styles/mapbox/dark-v11"
                      style={{ width: '100%', height: '100%' }}
+                     onClick={handleMapClick}
+                     cursor={isDrawingPath ? 'crosshair' : 'grab'}
                   >
                      {/* Map Controls: Floating Pill Buttons */}
                      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
@@ -630,12 +740,24 @@ export default function AdminPanel({ onLogout }) {
                              const newPois = adminPois.map(p => p.id === poi.id ? {...p, lng: e.lngLat.lng, lat: e.lngLat.lat} : p);
                              setAdminPois(newPois);
                           }}>
-                         <div className={`flex flex-col items-center marker-poi ${editModeActive ? 'cursor-grab active:cursor-grabbing hover:scale-125' : ''} transition-transform ${selectedPoiId === poi.id ? 'scale-125 drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]' : ''}`}>
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center shadow-[0_4px_10px_rgba(0,0,0,0.4)] border-2 ${selectedPoiId === poi.id ? 'border-white' : 'border-white/20'}`}
-                                 style={{ backgroundColor: poi.color || '#e10600' }}>
-                               <PoiIcon poi={poi} size={20} />
+                         <button 
+                            onPointerDown={(e) => {
+                               e.preventDefault();
+                               e.stopPropagation();
+                               setSelectedPoiId(poi.id);
+                               dragState.current = { poiId: poi.id, active: true };
+                            }}
+                            title={poi.name}
+                            className={`flex flex-col items-center transition-transform hover:scale-110 active:scale-95 cursor-grab active:cursor-grabbing ${selectedPoiId === poi.id ? 'scale-125' : ''}`}
+                         >
+                            <div className="relative">
+                               <div className="absolute inset-0 bg-black/40 blur-md rounded-full scale-110"></div>
+                               <PoiIcon poi={poi} size={28} />
+                               {selectedPoiId === poi.id && (
+                                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white animate-pulse"></div>
+                               )}
                             </div>
-                         </div>
+                         </button>
                        </Marker>
                      ))}
                   </Map>
@@ -737,23 +859,56 @@ export default function AdminPanel({ onLogout }) {
                        })}
                      </div>
                      ) : poiSidebarTab === 'trazado' ? (
-                        <div className="flex-1 p-6 flex flex-col items-center justify-center text-center space-y-6">
+                        <div className="flex-1 p-6 flex flex-col items-center text-center space-y-4">
                            <div className="w-16 h-16 bg-[#2b2b40] rounded-full flex items-center justify-center mb-2">
                               <MapPin size={32} className="text-[#a1a5b7]" />
                            </div>
-                           <h4 className="text-white font-bold text-base">Edición de Trazado y Límites</h4>
+                           <h4 className="text-white font-bold text-base">Edición de Trazado de Viales</h4>
                            <p className="text-[#a1a5b7] text-xs leading-relaxed max-w-[240px]">
-                              Defina polígonos de límites del recinto y marque viales caminables para el motor de navegación.
+                              Dibuja la red geométrica de caminos por los que la IA enrutará a los usuarios.
                            </p>
                            
-                           <div className="w-full space-y-3 pt-4">
-                              <button onClick={() => alert('Modo de dibujo de límites activado')} className="w-full bg-[#2b2b40] hover:bg-[#323248] text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-white/5 transition-all">
-                                 <Grid size={16} /> Definir Límites Recinto
+                           <div className="w-full bg-[#131620] border border-[#323248] p-4 rounded-xl shadow-inner mt-4 flex flex-col gap-3">
+                              <button 
+                                 onClick={() => {
+                                    setIsDrawingPath(!isDrawingPath);
+                                    if(isDrawingPath) finishCurrentLine();
+                                 }} 
+                                 className={`w-full py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border transition-all ${isDrawingPath ? 'bg-red-500/20 text-red-500 border-red-500' : 'bg-[#e10600] text-white hover:bg-red-600 border-transparent'}`}
+                              >
+                                 <Radio size={16} /> {isDrawingPath ? 'Detener Dibujo' : 'Comenzar a Dibujar'}
                               </button>
-                              <button onClick={() => alert('Modo de marcado de viales activado')} className="w-full bg-[#2b2b40] hover:bg-[#323248] text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-white/5 transition-all">
-                                 <Radio size={16} /> Marcar Viales Caminables
+                              
+                              {isDrawingPath && (
+                                 <button 
+                                    onClick={finishCurrentLine} 
+                                    className="w-full bg-[#2b2b40] hover:bg-[#323248] text-white py-2 rounded-xl text-[10px] font-bold transition-all"
+                                 >
+                                    Terminar Tramo Actual
+                                 </button>
+                              )}
+
+                              <div className="h-px bg-[#323248] w-full my-2"></div>
+
+                              <button 
+                                 onClick={() => {
+                                    if(confirm('¿Seguro que quieres borrar todos los viales locales?')) {
+                                       setPathsFeatureCollection({ type: 'FeatureCollection', features: [] });
+                                       setCurrentLineCoords([]);
+                                    }
+                                 }} 
+                                 className="w-full bg-[#1e1e2d] text-gray-400 hover:text-white py-2 rounded-xl text-[10px] uppercase font-bold transition-all"
+                              >
+                                 Limpiar Todo
                               </button>
                            </div>
+
+                           <button 
+                              onClick={savePathsToDB} 
+                              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-lg mt-auto"
+                           >
+                              <Save size={16} /> Guardar Viales Púbicos
+                           </button>
                         </div>
                      ) : (
                         <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -764,10 +919,22 @@ export default function AdminPanel({ onLogout }) {
                                  <button onClick={() => {
                                     const name = document.getElementById('newPrefabName').value;
                                     if (!name.trim()) return;
-                                    const newSaved = [...savedLayouts, { id: Date.now(), name, pois: adminPois, date: new Date().toISOString() }];
-                                    setSavedLayouts(newSaved);
-                                    localStorage.setItem('admin_poi_saves', JSON.stringify(newSaved));
-                                    document.getElementById('newPrefabName').value = '';
+                                    
+                                    fetch('/api/prefabs.php', {
+                                       method: 'POST',
+                                       headers: { 'Content-Type': 'application/json' },
+                                       body: JSON.stringify({ name, pois: adminPois })
+                                    })
+                                    .then(res => res.json())
+                                    .then(data => {
+                                       if (data.success) {
+                                          const newSaved = [...savedLayouts, { id: data.id, name, pois: adminPois, created_at: new Date().toISOString() }];
+                                          setSavedLayouts(newSaved);
+                                          document.getElementById('newPrefabName').value = '';
+                                       } else {
+                                          alert('Error al guardar prefab');
+                                       }
+                                    });
                                  }} className="bg-[#2b2b40] hover:bg-[#323248] text-white px-3 py-1.5 rounded text-[10px] font-bold transition border border-[#474761]">
                                     Guardar
                                  </button>
@@ -782,13 +949,17 @@ export default function AdminPanel({ onLogout }) {
                                     <div className="flex justify-between items-start pl-2">
                                        <div>
                                           <h4 className="text-white text-xs font-bold tracking-wide uppercase">{save.name}</h4>
-                                          <p className="text-[9px] text-[#a1a5b7] mt-0.5 font-bold">{new Date(save.date).toLocaleString()} • {save.pois?.length || 0} POIs</p>
+                                          <p className="text-[9px] text-[#a1a5b7] mt-0.5 font-bold">{new Date(save.created_at || save.date).toLocaleString()} • {save.pois?.length || 0} POIs</p>
                                        </div>
                                        <button onClick={() => {
                                           if(confirm(`¿Eliminar prefab ${save.name}?`)) {
-                                             const newSaved = savedLayouts.filter(s => s.id !== save.id);
-                                             setSavedLayouts(newSaved);
-                                             localStorage.setItem('admin_poi_saves', JSON.stringify(newSaved));
+                                             fetch(`/api/prefabs.php?id=${save.id}`, { method: 'DELETE' })
+                                              .then(res => res.json())
+                                              .then(data => {
+                                                 if (data.success) {
+                                                    setSavedLayouts(savedLayouts.filter(s => s.id !== save.id));
+                                                 }
+                                              });
                                           }
                                        }} className="text-[#a1a5b7] hover:text-[#e10600] transition">
                                           <X size={14}/>
