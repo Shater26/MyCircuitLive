@@ -131,6 +131,62 @@ export default function AdminPanel({ onLogout }) {
      alert('Distribución guardada y sincronizada en vivo.');
   };
 
+  const handleImportCSV = () => {
+     const input = document.createElement('input');
+     input.type = 'file';
+     input.accept = '.csv, .tsv';
+     input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+           const text = event.target.result;
+           const lines = text.split('\n');
+           const newPois = [];
+           for (let i = 1; i < lines.length; i++) {
+              const line = lines[i].trim();
+              if (!line) continue;
+              const separator = line.includes('\t') ? '\t' : (line.includes(';') ? ';' : ',');
+              const parts = line.split(separator);
+              if (parts.length >= 4) {
+                 const catStr = parts[1].toLowerCase().trim();
+                 const catNorm = catStr.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                 const categoryColors = {
+                    'tribuna': '#ef4444',
+                    'servei': '#6b7280',
+                    'parking': '#3b82f6',
+                    'acces': '#6b7280',
+                    'menjar': '#f5a623',
+                    'store': '#7c3aed',
+                    'transport': '#0078be',
+                    'experiencia': '#8b5cf6'
+                 };
+                 newPois.push({
+                    id: 'imported_' + Date.now() + '_' + i,
+                    name: parts[0].trim(),
+                    cat: parts[1].toLowerCase().trim(),
+                    lat: parseFloat(parts[2].trim().replace(',', '.')),
+                    lng: parseFloat(parts[3].trim().replace(',', '.')),
+                    emoji: '📍',
+                    color: categoryColors[catNorm] || '#e10600',
+                    status: 'open'
+                 });
+              }
+           }
+           if (newPois.length > 0) {
+              if (window.confirm('Se han encontrado ' + newPois.length + ' ubicaciones. ¿Deseas reemplazar todos los POIs actuales con estos nuevos?')) {
+                 setAdminPois(newPois);
+                 alert('Importación completada con éxito.');
+              }
+           } else {
+              alert('No se han encontrado datos válidos. Asegúrese de que tenga las columnas: Nombre, Tipo, Lat, Lng');
+           }
+        };
+        reader.readAsText(file);
+     };
+     input.click();
+  };
+
   // Handle real logout
   const handleRealLogout = () => {
      localStorage.setItem('admin_auth', 'false');
@@ -485,33 +541,7 @@ export default function AdminPanel({ onLogout }) {
               
               {/* Map Controls */}
               <div className="absolute top-6 left-6 z-20 flex flex-col gap-4">
-                 {/* Heatmap Toggle */}
-                 <div className="bg-[#1e1e2d]/90 backdrop-blur-md border border-[#323248] p-4 rounded-xl shadow-2xl w-72">
-                    <div className="flex justify-between items-center mb-2">
-                       <h3 className="font-bold text-white tracking-wide text-xs uppercase flex items-center">
-                          <Layers size={14} className="text-[#e10600] mr-2"/> Mapa de Calor
-                       </h3>
-                       <button onClick={() => setHeatMapActive(!heatMapActive)} className={`p-1 rounded transition-colors ${heatMapActive ? 'text-[#e10600]' : 'text-gray-500'}`}>
-                          {heatMapActive ? <ToggleRight size={24}/> : <ToggleLeft size={24}/>}
-                       </button>
-                    </div>
-                    <p className="text-[10px] text-gray-400">Visualiza la densidad poblacional en tiempo real a través de telemetría WiFi/GPS.</p>
-                 </div>
-
-                 {/* Editor Toggle */}
-                 {currentUserRole !== 'visualizador' && (
-                  <div className="bg-[#1e1e2d]/90 backdrop-blur-md border border-[#323248] p-4 rounded-xl shadow-2xl w-72">
-                      <div className="flex justify-between items-center mb-2">
-                        <h3 className="font-bold text-white tracking-wide text-xs uppercase flex items-center">
-                            <Edit3 size={14} className="text-blue-400 mr-2"/> Modo Edición (CRUD)
-                        </h3>
-                        <button onClick={() => setEditModeActive(!editModeActive)} className={`p-1 rounded transition-colors ${editModeActive ? 'text-blue-400' : 'text-gray-500'}`}>
-                            {editModeActive ? <ToggleRight size={24}/> : <ToggleLeft size={24}/>}
-                        </button>
-                      </div>
-                      <p className="text-[10px] text-gray-400">Edita coordenadas y metadatos de las ubicaciones del mapa nativo.</p>
-                  </div>
-                 )}
+                  {/* Editor Toggles removed - now using floating map pills */}
                  
                  {/* CUSTOM MASTER ERROR MODAL */}
                  {showMasterErrorModal && (
@@ -630,13 +660,16 @@ export default function AdminPanel({ onLogout }) {
                            <button onClick={() => setPoiSidebarTab('trazado')} className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all ${poiSidebarTab === 'trazado' ? 'bg-[#2b2b40] text-white shadow-lg' : 'text-[#a1a5b7] hover:text-white'}`}>
                               Editar trazado
                            </button>
+                           <button onClick={() => setPoiSidebarTab('saves')} className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all ${poiSidebarTab === 'saves' ? 'bg-[#2b2b40] text-white shadow-lg' : 'text-[#a1a5b7] hover:text-white'}`}>
+                              Prefabs
+                           </button>
                         </div>
                      </div>
 
                      {poiSidebarTab === 'pois' ? (
                         <div className="flex-1 overflow-y-auto p-4 space-y-4">
                            <button 
-                             onClick={() => alert('Seleccione un archivo CSV/TSV para importar POIs masivamente.')}
+                             onClick={handleImportCSV}
                              className="w-full bg-[#3b4252] hover:bg-[#4c566a] text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs transition-colors mb-2"
                            >
                              <Smartphone size={16} /> Importar desde Hoja de Cálculo
