@@ -803,7 +803,7 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
                 {searchResults.map(poi => (
                   <button key={poi.id} onClick={() => handleMarkerClick(poi)}
                     className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 transition-colors text-left border-b border-white/5 last:border-0">
-                    <span className="text-[18px]">{poi.emoji}</span>
+                    <PoiIcon poi={poi} size={18} />
                     <div className="flex-1 min-w-0">
                       <p className="text-white text-[13px] font-semibold truncate">{poi.name}</p>
                       <p className="text-white/40 text-[11px] truncate">{poi.fullName}</p>
