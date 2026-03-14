@@ -279,13 +279,14 @@ export default function AdminPanel({ onLogout }) {
     return `/poi-icons/${name}.svg`;
   };
 
-  const PoiIcon = ({ poi, size = 18 }) => {
+  const PoiIcon = ({ poi, cat, size = 18 }) => {
     const [useSvg, setUseSvg] = useState(true);
-    const src = resolveIconSrc(poi);
-    if (useSvg) {
-      return <img src={src} width={size} height={size} alt={poi.cat} onError={() => setUseSvg(false)} className="object-contain" />;
+    const effectiveCat = cat || poi?.cat;
+    const src = resolveIconSrc(poi || { cat: effectiveCat });
+    if (useSvg && effectiveCat) {
+      return <img src={src} width={size} height={size} alt={effectiveCat} onError={() => setUseSvg(false)} className="object-contain" />;
     }
-    return <span style={{ fontSize: size - 2 }}>{poi.emoji}</span>;
+    return <span style={{ fontSize: size - 2 }}>{poi?.emoji || '📍'}</span>;
   };
 
   const pendingAlerts = [

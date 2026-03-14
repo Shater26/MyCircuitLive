@@ -135,13 +135,14 @@ function resolveIconSrc(poi) {
   return `/poi-icons/${name}.svg`;
 }
 
-function PoiIcon({ poi, size = 14 }) {
+function PoiIcon({ poi, cat, size = 14 }) {
   const [useSvg, setUseSvg] = React.useState(true);
-  const src = resolveIconSrc(poi);
-  if (useSvg) {
-    return <img src={src} width={size} height={size} alt={poi.cat} onError={() => setUseSvg(false)} className="object-contain" />;
+  const effectiveCat = cat || poi?.cat;
+  const src = resolveIconSrc(poi || { cat: effectiveCat });
+  if (useSvg && effectiveCat) {
+    return <img src={src} width={size} height={size} alt={effectiveCat} onError={() => setUseSvg(false)} className="object-contain" />;
   }
-  return <span style={{ fontSize: size - 2 }}>{poi.emoji}</span>;
+  return <span style={{ fontSize: size - 2 }}>{poi?.emoji || '📍'}</span>;
 }
 
 // OSRM walking route fetcher
@@ -837,7 +838,8 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
                       ? 'bg-[#e10600] text-white border border-[#e10600]'
                       : 'bg-[#121524]/90 backdrop-blur-md text-white border border-white/10'
                   }`}>
-                  <span>{c.icon}</span>{c.label}
+                  <PoiIcon cat={c.key} size={16} />
+                  {c.label}
                 </button>
               ))}
             </div>
