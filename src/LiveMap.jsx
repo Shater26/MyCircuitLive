@@ -83,7 +83,8 @@ const TURN_LABELS = {
 const CATEGORIES = [
   { key: 'tribuna', icon: '🏟️', label: 'Tribunas' },
   { key: 'menjar', icon: '🍽️', label: 'Comida' },
-  { key: 'servei', icon: '🚻', label: 'Servicios' },
+  { key: 'visita', icon: '🏛️', label: 'Punts de visita' },
+  { key: 'servei', icon: '🚻', label: 'WC' },
   { key: 'transport', icon: '🚆', label: 'Transporte' },
   { key: 'parking', icon: '🅿️', label: 'Parking' },
   { key: 'accés', icon: '🚪', label: 'Accesos' },

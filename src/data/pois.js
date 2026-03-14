@@ -27,9 +27,7 @@ export const POIS = [
 
     { id: 'fanzone', name: 'Fanzone', fullName: 'Merchandising · Menjar · Exposicions', cat: 'servei', lat: 41.5695, lng: 2.2570, emoji: '🎪', color: '#e10600', time: 4, distance: 200, status: 'open' },
     { id: 'official_store', name: 'Official Store', fullName: 'Tienda oficial del Circuit · Merchandising F1 y Circuit', cat: 'store', lat: 41.5700, lng: 2.2611, emoji: '🛍️', color: '#7c3aed', time: 2, distance: 80, status: 'open' },
-    { id: 'paddock', name: 'Paddock Club', fullName: 'Hospitality VIP · Sobre els garatges', cat: 'servei', lat: 41.5702, lng: 2.2600, emoji: '⭐', color: '#d4af37', time: 1, distance: 50, status: 'open' },
-    { id: 'med_1', name: 'Punt Mèdic 1', fullName: 'Primers auxilis · Tribuna Principal', cat: 'servei', lat: 41.5698, lng: 2.2575, emoji: '🏥', color: '#e10600', time: 3, distance: 160, status: 'open' },
-    { id: 'med_2', name: 'Punt Mèdic 2', fullName: 'Primers auxilis · Zona sud', cat: 'servei', lat: 41.5678, lng: 2.2635, emoji: '🏥', color: '#e10600', time: 6, distance: 340, status: 'open' },
+    { id: 'paddock', name: 'Paddock Club', fullName: 'Hospitality VIP · Sobre els garatges', cat: 'visita', lat: 41.5702, lng: 2.2600, emoji: '🏛️', color: '#d4af37', time: 1, distance: 50, status: 'open' },
     { id: 'wc_ext_1', name: 'Aseo 1', fullName: 'Moreneta', cat: 'servei', lat: 41.5710, lng: 2.2619, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
     { id: 'wc_ext_2', name: 'Aseo 2', fullName: 'Lavabos paddock Torre E', cat: 'servei', lat: 41.5700, lng: 2.2599, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
     { id: 'wc_ext_3', name: 'Aseo 3', fullName: 'Lavabos paddock Torre D', cat: 'servei', lat: 41.5700, lng: 2.2597, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
@@ -126,5 +124,5 @@ export const POIS = [
 
     { id: 'bicircuit', name: 'Bicircuit', fullName: 'Sessions de ciclisme al traçat', cat: 'experiència', lat: 41.5688, lng: 2.2555, emoji: '🚴', color: '#8b5cf6', time: 5, distance: 280, status: 'open' },
     { id: 'karting', name: 'Circuit de Karting', fullName: 'Karting i cursos de conducció', cat: 'experiència', lat: 41.5665, lng: 2.2580, emoji: '🏎️', color: '#8b5cf6', time: 8, distance: 400, status: 'open' },
-    { id: 'museum', name: 'Avinguda dels Campions', fullName: 'Boulevard dels Campions · Plaques commemoratives', cat: 'experiència', lat: 41.5696, lng: 2.2560, emoji: '🏆', color: '#d4af37', time: 4, distance: 210, status: 'open' }
+    { id: 'museum', name: 'Avinguda dels Campions', fullName: 'Boulevard dels Campions · Plaques commemoratives', cat: 'visita', lat: 41.5696, lng: 2.2560, emoji: '🏛️', color: '#d4af37', time: 4, distance: 210, status: 'open' }
 ];

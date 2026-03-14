@@ -27,9 +27,7 @@ $pois = [
 
     // Serveis
     ['fanzone', 'Fanzone', 'Merchandising · Menjar · Exposicions', 'servei', 41.5695, 2.2570, '🎪', '#e10600', 4, 200],
-    ['paddock', 'Paddock Club', 'Hospitality VIP · Sobre els garatges', 'servei', 41.5702, 2.2600, '⭐', '#d4af37', 1, 50],
-    ['med_1', 'Punt Mèdic 1', 'Primers auxilis · Tribuna Principal', 'servei', 41.5698, 2.2575, '🏥', '#e10600', 3, 160],
-    ['med_2', 'Punt Mèdic 2', 'Primers auxilis · Zona sud', 'servei', 41.5678, 2.2635, '🏥', '#e10600', 6, 340],
+    ['paddock', 'Paddock Club', 'Hospitality VIP · Sobre els garatges', 'visita', 41.5702, 2.2600, '🏛️', '#d4af37', 1, 50],
     ['wc_1', 'WC Tribuna Principal', 'Banys adaptats disponibles', 'servei', 41.5699, 2.2582, '🚻', '#6b7280', 3, 130],
     ['wc_2', 'WC Zona Nord', 'Banys · Porta 1', 'servei', 41.5715, 2.2570, '🚻', '#6b7280', 5, 250],
     ['wc_3', 'WC Zona Sud', 'Banys · Tribuna L', 'servei', 41.5676, 2.2630, '🚻', '#6b7280', 6, 320],
@@ -63,7 +61,7 @@ $pois = [
     // Experiencies
     ['bicircuit', 'Bicircuit', 'Sessions de ciclisme al traçat', 'experiència', 41.5688, 2.2555, '🚴', '#8b5cf6', 5, 280],
     ['karting', 'Circuit de Karting', 'Karting i cursos de conducció', 'experiència', 41.5665, 2.2580, '🏎️', '#8b5cf6', 8, 400],
-    ['museum', 'Avinguda dels Campions', 'Boulevard dels Campions · Plaques commemoratives', 'experiència', 41.5696, 2.2560, '🏆', '#d4af37', 4, 210]
+    ['museum', 'Avinguda dels Campions', 'Boulevard dels Campions · Plaques commemoratives', 'visita', 41.5696, 2.2560, '🏛️', '#d4af37', 4, 210]
 ];
 
 $stmt = $pdo->prepare("INSERT INTO pois (id, name, fullName, cat, lat, lng, emoji, color, time, distance, status)
