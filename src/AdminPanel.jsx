@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Layers, PieChart, ShieldAlert, Map as MapIcon, Users, Search, Bell, TrendingUp, Clock, TrafficCone, Radio, CheckCircle, Crosshair, Plus, Minus, Power, Smartphone, BotMessageSquare, Save, Edit3, MapPin, Grid, ToggleRight, ToggleLeft, AlertTriangle, X, Edit, Download } from 'lucide-react';
-import Map, { Marker, Source, Layer } from 'react-map-gl/maplibre';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import Map, { Marker, Source, Layer } from 'react-map-gl/mapbox';
+import 'mapbox-gl/dist/mapbox-gl.css';
 import { NavCircuitIcon } from './NavCircuitIcon';
 import { POIS } from './data/pois';
+
+const MAPBOX_TOKEN = 'pk.eyJ1IjoiZmFvbnNvNTYiLCJhIjoiY21tbnBpeGdyMDZkcTJycjh3eXF3MXQzcyJ9.AiCAGvSpelj_bbZzyOQ2Kw';
 
 export default function AdminPanel({ onLogout }) {
   const [activeTab, setActiveTab] = useState('overview');
@@ -604,7 +606,8 @@ export default function AdminPanel({ onLogout }) {
               <div className={`flex-1 relative transition-all duration-300 ${editModeActive ? 'mr-96' : ''}`}>
                   <Map 
                      initialViewState={{ longitude: 2.2611, latitude: 41.5700, zoom: 14.5, pitch: 45, bearing: -20 }}
-                     mapStyle="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+                     mapStyle="mapbox://styles/mapbox/dark-v11"
+                     mapboxAccessToken={MAPBOX_TOKEN}
                      style={{ width: '100%', height: '100%' }}
                   >
                      {/* Map Controls: Floating Pill Buttons */}
