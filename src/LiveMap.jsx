@@ -132,7 +132,9 @@ function computeClusters(pois, zoom) {
 function resolveIconSrc(poi) {
   const overrides = { rodalies: 'rodaliesrenfe', bus_e26: 'sagales', 'experiència': 'experience' };
   const name = overrides[poi.id] || overrides[poi.cat] || poi.cat;
-  return `/poi-icons/${name}.svg`;
+  // Cache busting version
+  const v = '1.0.1';
+  return `/poi-icons/${name}.svg?v=${v}`;
 }
 
 function PoiIcon({ poi, cat, size = 14 }) {
@@ -833,7 +835,7 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
               {CATEGORIES.map(c => (
                 <button key={c.key}
                   onClick={() => setActiveFilter(prev => prev === c.key ? null : c.key)}
-                  className={`flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1.5 rounded-full whitespace-nowrap shadow active:scale-95 transition-all ${
+                  className={`flex items-center gap-2 text-[12px] font-bold px-4 py-2 rounded-full whitespace-nowrap shadow active:scale-95 transition-all ${
                     activeFilter === c.key
                       ? 'bg-[#e10600] text-white border border-[#e10600]'
                       : 'bg-[#121524]/90 backdrop-blur-md text-white border border-white/10'
