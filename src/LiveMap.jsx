@@ -137,14 +137,14 @@ function resolveIconSrc(poi) {
   return `/poi-icons/${name}.svg?v=${v}`;
 }
 
-function PoiIcon({ poi, cat, size = 14 }) {
+function PoiIcon({ poi, cat, emoji, size = 14 }) {
   const [useSvg, setUseSvg] = React.useState(true);
   const effectiveCat = cat || poi?.cat;
   const src = resolveIconSrc(poi || { cat: effectiveCat });
   if (useSvg && effectiveCat) {
     return <img src={src} width={size} height={size} alt={effectiveCat} onError={() => setUseSvg(false)} className="object-contain" />;
   }
-  return <span style={{ fontSize: size - 2 }}>{poi?.emoji || '📍'}</span>;
+  return <span style={{ fontSize: size - 2 }}>{emoji || poi?.emoji || '📍'}</span>;
 }
 
 // OSRM walking route fetcher
@@ -835,12 +835,12 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
               {CATEGORIES.map(c => (
                 <button key={c.key}
                   onClick={() => setActiveFilter(prev => prev === c.key ? null : c.key)}
-                  className={`flex items-center gap-2 text-[12px] font-bold px-4 py-2 rounded-full whitespace-nowrap shadow active:scale-95 transition-all ${
+                  className={`flex items-center gap-2 text-[12px] font-semibold px-4 py-2 rounded-full whitespace-nowrap shadow active:scale-95 transition-all ${
                     activeFilter === c.key
                       ? 'bg-[#e10600] text-white border border-[#e10600]'
                       : 'bg-[#121524]/90 backdrop-blur-md text-white border border-white/10'
                   }`}>
-                  <PoiIcon cat={c.key} size={14} />
+                  <PoiIcon cat={c.key} emoji={c.icon} size={14} />
                   <span>{c.label}</span>
                 </button>
               ))}
