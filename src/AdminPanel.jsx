@@ -20,6 +20,18 @@ export default function AdminPanel({ onLogout }) {
   // Day Type State
   const [tipoDia, setTipoDia] = useState('F1_DIA3');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const CATEGORIES = [
+    { key: 'tribuna', icon: '🏟️', label: 'Tribunas' },
+    { key: 'menjar', icon: '🍽️', label: 'Comida' },
+    { key: 'visita', icon: '🏛️', label: 'Punts de visita' },
+    { key: 'servei', icon: '🚻', label: 'WC' },
+    { key: 'transport', icon: '🚆', label: 'Transporte' },
+    { key: 'parking', icon: '🅿️', label: 'Parking' },
+    { key: 'accés', icon: '🚪', label: 'Accesos' },
+    { key: 'experiència', icon: '🎯', label: 'Experiencias' },
+    { key: 'store', icon: '🛍️', label: 'Tiendas' },
+  ];
   
   // Real-time clock Europe/Madrid
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -807,12 +819,14 @@ export default function AdminPanel({ onLogout }) {
                            >
                              <Download size={16} /> Exportar desde Hoja de Cálculo
                            </button>
-                       {['tribuna', 'servei', 'parking', 'accés', 'menjar', 'store'].map(cat => {
-                          const catPois = adminPois.filter(p => p.cat === cat);
-                          return (
-                             <div key={cat} className="bg-[#131620] border border-[#323248] rounded-xl overflow-hidden">
-                                <div className="p-3 bg-[#2b2b40]/50 border-b border-[#323248] flex justify-between items-center">
-                                   <span className="text-[11px] font-bold text-white uppercase">{cat} ({catPois.length})</span>
+                       {CATEGORIES.map(catObj => {
+                           const cat = catObj.key;
+                           const catPois = adminPois.filter(p => p.cat === cat);
+                           if (catPois.length === 0) return null;
+                           return (
+                              <div key={cat} className="bg-[#131620] border border-[#323248] rounded-xl overflow-hidden">
+                                 <div className="p-3 bg-[#2b2b40]/50 border-b border-[#323248] flex justify-between items-center">
+                                    <span className="text-[11px] font-bold text-white uppercase">{catObj.label} ({catPois.length})</span>
                                    <button className="text-gray-400 hover:text-white"><Plus size={14}/></button>
                                 </div>
                                 <div className="max-h-64 overflow-y-auto divide-y divide-[#323248]">
