@@ -130,8 +130,8 @@ function computeClusters(pois, zoom) {
 
 // SVG icon path resolver — custom filenames for some POIs, fall back to category name
 function resolveIconSrc(poi) {
-  const overrides = { rodalies: 'rodaliesrenfe', bus_e26: 'sagales' };
-  const name = overrides[poi.id] || poi.cat;
+  const overrides = { rodalies: 'rodaliesrenfe', bus_e26: 'sagales', 'experiència': 'experience' };
+  const name = overrides[poi.id] || overrides[poi.cat] || poi.cat;
   return `/poi-icons/${name}.svg`;
 }
 

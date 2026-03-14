@@ -274,8 +274,8 @@ export default function AdminPanel({ onLogout }) {
 
   // SVG icon path resolver
   const resolveIconSrc = (poi) => {
-    const overrides = { 'rodalies': 'rodaliesrenfe', 'bus_e26': 'sagales' };
-    const name = overrides[poi.id] || poi.cat;
+    const overrides = { rodalies: 'rodaliesrenfe', bus_e26: 'sagales', 'experiència': 'experience' };
+    const name = overrides[poi.id] || overrides[poi.cat] || poi.cat;
     return `/poi-icons/${name}.svg`;
   };
 
