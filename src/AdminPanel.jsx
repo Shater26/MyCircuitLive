@@ -624,16 +624,10 @@ export default function AdminPanel({ onLogout }) {
                      mapboxAccessToken={MAPBOX_TOKEN}
                      style={{ width: '100%', height: '100%' }}
                   >
-                     {/* LEFT CONTROLS (Synced with user app) */}
-                     <div className="absolute left-3 bottom-6 z-20 flex flex-col gap-2 transition-all">
+                     {/* MAP SETTINGS TOGGLE (Synced with user app) */}
+                     <div className="absolute left-3 bottom-6 z-20 transition-all">
                         <button onClick={() => setShowSettings(s => !s)} className="w-10 h-10 bg-[#121524]/90 backdrop-blur-md rounded-xl border border-white/10 flex items-center justify-center shadow-lg active:scale-95 transition-transform">
                            <Layers size={18} className="text-white" strokeWidth={1.5} />
-                        </button>
-                        <button onClick={() => mapRef.current?.zoomIn({ duration: 300 })} className="w-10 h-10 bg-[#121524]/90 backdrop-blur-md rounded-t-xl border border-white/10 flex items-center justify-center shadow active:scale-95 transition-transform">
-                           <Plus size={18} className="text-white" strokeWidth={2} />
-                        </button>
-                        <button onClick={() => mapRef.current?.zoomOut({ duration: 300 })} className="w-10 h-10 bg-[#121524]/90 backdrop-blur-md rounded-b-xl border-x border-b border-white/10 flex items-center justify-center shadow active:scale-95 transition-transform -mt-1">
-                           <Minus size={18} className="text-white" strokeWidth={2} />
                         </button>
                      </div>
 
@@ -680,13 +674,7 @@ export default function AdminPanel({ onLogout }) {
                         </div>
                      )}
 
-                     {/* RIGHT CONTROLS (Locate only for admin) */}
-                     <div className="absolute right-3 bottom-6 z-20 transition-all">
-                        <button onClick={() => { mapRef.current?.flyTo({ center: [2.2611, 41.5700], zoom: 17, pitch: map3D ? 45 : 0, duration: 800 }); }}
-                           className="w-11 h-11 bg-[#121524]/90 backdrop-blur-md rounded-full border border-white/10 flex items-center justify-center shadow-lg active:scale-95 transition-transform">
-                           <Locate size={18} className="text-[#e10600]" strokeWidth={2} />
-                        </button>
-                     </div>
+
                      {/* Map Controls: Floating Pill Buttons */}
                      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
                         <button 
