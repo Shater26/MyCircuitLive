@@ -623,7 +623,20 @@ export default function AdminPanel({ onLogout }) {
                      mapStyle={MAPBOX_STYLES[`${mapType}_${mapBrightness}`] || MAPBOX_STYLES.normal_noche}
                      mapboxAccessToken={MAPBOX_TOKEN}
                      style={{ width: '100%', height: '100%' }}
-                  >
+                     attributionControl={false} dragRotate={true} touchZoomRotate={true}
+                     pitchWithRotate={true}
+                     onLoad={(e) => {
+                        const map = e.target;
+                        const layersToHide = [
+                          'poi-label', 'transit-label', 'airport-label',
+                          'settlement-label', 'settlement-subdivision-label',
+                          'state-label', 'country-label',
+                        ];
+                        layersToHide.forEach(id => {
+                          try { map.setLayoutProperty(id, 'visibility', 'none'); } catch (_) {}
+                        });
+                      }}
+                   >
                      {/* MAP SETTINGS TOGGLE (Synced with user app) */}
                      <div className="absolute left-3 bottom-6 z-20 transition-all">
                         <button onClick={() => setShowSettings(s => !s)} className="w-10 h-10 bg-[#121524]/90 backdrop-blur-md rounded-xl border border-white/10 flex items-center justify-center shadow-lg active:scale-95 transition-transform">
@@ -633,7 +646,7 @@ export default function AdminPanel({ onLogout }) {
 
                      {/* MAP SETTINGS PANEL (Synced with user app) */}
                      {showSettings && (
-                        <div className="absolute left-3 bottom-[160px] z-30 w-56 bg-[#121524]/95 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl p-4 animate-in slide-in-from-bottom-4">
+                        <div className="absolute left-3 bottom-[88px] z-30 w-56 bg-[#121524]/95 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl p-4 animate-in slide-in-from-bottom-4">
                            <div className="flex items-center justify-between mb-3">
                               <h4 className="text-white font-bold text-[13px]">Ajustes de mapa</h4>
                               <button onClick={() => setShowSettings(false)} className="text-white/40 hover:text-white"><X size={14} /></button>
