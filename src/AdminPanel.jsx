@@ -654,12 +654,9 @@ export default function AdminPanel({ onLogout }) {
                              const newPois = adminPois.map(p => p.id === poi.id ? {...p, lng: e.lngLat.lng, lat: e.lngLat.lat} : p);
                              setAdminPois(newPois);
                           }}>
-                         <div className={`flex flex-col items-center marker-poi ${editModeActive ? 'cursor-grab active:cursor-grabbing hover:scale-125' : ''} transition-transform ${selectedPoiId === poi.id ? 'scale-125 drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]' : ''}`}>
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center shadow-[0_4px_10px_rgba(0,0,0,0.4)] border-2 ${selectedPoiId === poi.id ? 'border-white' : 'border-white/20'}`}
-                                 style={{ backgroundColor: poi.color || '#e10600' }}>
-                               <PoiIcon poi={poi} size={20} />
-                            </div>
-                         </div>
+                         <div className={`flex flex-col items-center marker-poi ${editModeActive ? 'cursor-grab active:cursor-grabbing hover:scale-125' : ''} transition-transform ${selectedPoiId === poi.id ? 'scale-150 drop-shadow-[0_0_20px_rgba(255,255,255,0.8)]' : 'drop-shadow-md hover:scale-110'}`}>
+                             <PoiIcon poi={poi} size={28} />
+                          </div>
                        </Marker>
                      ))}
                   </Map>
