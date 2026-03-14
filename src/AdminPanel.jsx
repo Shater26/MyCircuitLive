@@ -187,6 +187,30 @@ export default function AdminPanel({ onLogout }) {
      input.click();
   };
 
+  const handleExportCSV = () => {
+    if (adminPois.length === 0) {
+      alert("No hay ubicaciones para exportar.");
+      return;
+    }
+    const headers = ["Nombre", "Tipo", "Lat", "Lng"];
+    const rows = adminPois.map(poi => [
+      poi.name,
+      poi.cat,
+      poi.lat,
+      poi.lng
+    ]);
+    const csvContent = [headers, ...rows].map(e => e.join(";")).join("\n");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `exportacion_pois_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   // Handle real logout
   const handleRealLogout = () => {
      localStorage.setItem('admin_auth', 'false');
@@ -673,6 +697,13 @@ export default function AdminPanel({ onLogout }) {
                              className="w-full bg-[#3b4252] hover:bg-[#4c566a] text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs transition-colors mb-2"
                            >
                              <Smartphone size={16} /> Importar desde Hoja de Cálculo
+                           </button>
+
+                           <button 
+                             onClick={handleExportCSV}
+                             className="w-full bg-[#1e2230] hover:bg-[#2b2b40] text-gray-300 font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs transition-colors border border-white/5 mb-2"
+                           >
+                             <Download size={16} /> Exportar desde Hoja de Cálculo
                            </button>
                        {['tribuna', 'servei', 'parking', 'accés', 'menjar', 'store'].map(cat => {
                           const catPois = adminPois.filter(p => p.cat === cat);
