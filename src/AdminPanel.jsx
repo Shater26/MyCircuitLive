@@ -718,8 +718,8 @@ export default function AdminPanel({ onLogout }) {
                                           className={`p-3 flex flex-col gap-2 group transition-colors cursor-pointer ${selectedPoiId === poi.id ? 'bg-[#2b2b40]/60 border-l-2 border-[#e10600]' : 'hover:bg-[#2b2b40]/20'}`}>
                                         <div className="flex justify-between items-center">
                                            <div className="flex items-center w-full">
-                                               <span className="text-xs mr-2 shrink-0 w-6 h-6 flex items-center justify-center rounded-full" style={{backgroundColor: poi.color}}>
-                                                  <PoiIcon poi={poi} size={16} />
+                                               <span className="mr-3 shrink-0 flex items-center justify-center">
+                                                  <PoiIcon poi={poi} size={20} />
                                                </span>
                                               <input type="text"
                                                 className="bg-transparent border-none text-[12px] text-white focus:outline-none focus:border-b focus:border-[#e10600] w-full"
