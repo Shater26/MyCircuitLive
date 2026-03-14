@@ -838,8 +838,8 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
                       ? 'bg-[#e10600] text-white border border-[#e10600]'
                       : 'bg-[#121524]/90 backdrop-blur-md text-white border border-white/10'
                   }`}>
-                  <PoiIcon cat={c.key} size={16} />
-                  {c.label}
+                  <PoiIcon cat={c.key} size={14} />
+                  <span className="truncate">{c.label}</span>
                 </button>
               ))}
             </div>
