@@ -493,10 +493,10 @@ export default function App() {
                 </button>
 
                 <h1 className="text-white font-black text-[28px] leading-tight mb-1">
-                  Selecciona el tipus<br/><span className="text-[#e10600]">d'emergència</span>
+                  Selecciona el tipo<br/><span className="text-[#e10600]">de emergencia</span>
                 </h1>
                 <p className="text-white/50 text-[13px] text-center mt-1 mb-8 leading-relaxed">
-                  Premeu per a una resposta immediata dels nostres equips
+                  Presione para una respuesta inmediata de nuestros equipos
                 </p>
 
                 <div className="flex flex-col gap-4 flex-1">
@@ -511,10 +511,10 @@ export default function App() {
                     <div className="w-14 h-14 bg-[#e10600]/20 rounded-full flex items-center justify-center mb-4">
                       <span className="text-[#e10600] text-[28px] font-bold">✛</span>
                     </div>
-                    <h2 className="text-white font-black text-[18px] uppercase tracking-wide mb-1">EMERGÈNCIA SANITÀRIA</h2>
-                    <p className="text-white/50 text-[13px] mb-4">Assistència mèdica immediata i ambulàncies</p>
+                    <h2 className="text-white font-black text-[18px] uppercase tracking-wide mb-1">EMERGENCIA SANITARIA</h2>
+                    <p className="text-white/50 text-[13px] mb-4">Asistencia médica inmediata y ambulancias</p>
                     <div className="flex items-center gap-1 text-[#e10600] text-[12px] font-bold tracking-widest uppercase">
-                      DEMANAR AJUDA <ChevronRight size={14} />
+                      PEDIR AYUDA <ChevronRight size={14} />
                     </div>
                   </button>
 
@@ -529,10 +529,10 @@ export default function App() {
                     <div className="w-14 h-14 bg-[#e10600]/20 rounded-full flex items-center justify-center mb-4">
                       <TriangleAlert size={28} className="text-[#e10600]" />
                     </div>
-                    <h2 className="text-white font-black text-[18px] uppercase tracking-wide mb-1">ALTERCAT / ALTRES</h2>
-                    <p className="text-white/50 text-[13px] mb-4">Seguretat, incendis o altres incidents</p>
+                    <h2 className="text-white font-black text-[18px] uppercase tracking-wide mb-1">ALTERCADO / OTROS</h2>
+                    <p className="text-white/50 text-[13px] mb-4">Seguridad, incendios u otros incidentes</p>
                     <div className="flex items-center gap-1 text-[#e10600] text-[12px] font-bold tracking-widest uppercase">
-                      INFORMAR ARA <ChevronRight size={14} />
+                      INFORMAR AHORA <ChevronRight size={14} />
                     </div>
                   </button>
                 </div>
@@ -554,7 +554,7 @@ export default function App() {
                   <div>
                     <div className="flex items-center gap-2 mb-1">
                       <div className="w-1 h-6 bg-[#e10600] rounded-full"></div>
-                      <h2 className="text-white font-black text-[18px] uppercase leading-none">CENTRALETA<br/>SEGURETAT</h2>
+                      <h2 className="text-white font-black text-[18px] uppercase leading-none">CENTRALITA<br/>SEGURIDAD</h2>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 mt-1">
@@ -571,23 +571,23 @@ export default function App() {
                   >
                     <Phone size={32} className="text-white rotate-[135deg]" />
                   </button>
-                  <p className="text-[#e10600] text-[11px] font-bold tracking-[0.25em] uppercase mb-2">TRUCANT...</p>
+                  <p className="text-[#e10600] text-[11px] font-bold tracking-[0.25em] uppercase mb-2">LLAMANDO...</p>
                   <h3 className="text-white font-black text-[24px] uppercase text-center leading-tight">CAN PADRÓ -<br/>SECTOR 3</h3>
                 </div>
 
                 {/* Case info */}
                 <div className="bg-[#161a26] rounded-xl p-4 mb-4 border border-white/5">
                   <div className="flex justify-between mb-3">
-                    <span className="text-white/40 text-[11px] uppercase tracking-widest">DADES:</span>
+                    <span className="text-white/40 text-[11px] uppercase tracking-widest">DATOS:</span>
                     <span className="text-white/40 text-[11px] font-mono">REF: #7721-A</span>
                   </div>
                   <div className="flex">
                     <div className="flex-1 pr-4 border-r border-white/10">
-                      <p className="text-white/40 text-[10px] uppercase tracking-wider mb-1">TIPUS</p>
-                      <p className="text-white font-bold text-[14px]">{sosType === 'sanitaria' ? 'Sanitària' : 'Altercat'}</p>
+                      <p className="text-white/40 text-[10px] uppercase tracking-wider mb-1">TIPO</p>
+                      <p className="text-white font-bold text-[14px]">{sosType === 'sanitaria' ? 'Sanitaria' : 'Altercado'}</p>
                     </div>
                     <div className="flex-1 pl-4">
-                      <p className="text-white/40 text-[10px] uppercase tracking-wider mb-1">PRIORITAT</p>
+                      <p className="text-white/40 text-[10px] uppercase tracking-wider mb-1">PRIORIDAD</p>
                       <p className="text-[#e10600] font-black text-[14px] uppercase">{sosType === 'sanitaria' ? 'CRÍTICA' : 'ALTA'}</p>
                     </div>
                   </div>
@@ -597,8 +597,8 @@ export default function App() {
                 <div className="bg-[#1a1500] rounded-xl p-4 flex gap-3 border border-yellow-800/30">
                   <TriangleAlert size={20} className="text-yellow-500 shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-yellow-400 font-black text-[12px] uppercase tracking-wide mb-1">PROTOCOL D'EMERGÈNCIA ACTIU</p>
-                    <p className="text-white/50 text-[12px] leading-relaxed">S'ha notificat automàticament a l'equip de seguretat més proper. Mantingui la línea oberta fins que s'atengui la petició.</p>
+                    <p className="text-yellow-400 font-black text-[12px] uppercase tracking-wide mb-1">PROTOCOLO DE EMERGENCIA ACTIVO</p>
+                    <p className="text-white/50 text-[12px] leading-relaxed">Se ha notificado automáticamente al equipo de seguridad más cercano. Mantenga la línea abierta hasta que se atienda la petición.</p>
                   </div>
                 </div>
               </div>
