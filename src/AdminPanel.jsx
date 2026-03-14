@@ -1,11 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Layers, PieChart, ShieldAlert, Map as MapIcon, Users, Search, Bell, TrendingUp, Clock, TrafficCone, Radio, CheckCircle, Crosshair, Plus, Minus, Power, Smartphone, BotMessageSquare, Save, Edit3, MapPin, Grid, ToggleRight, ToggleLeft, AlertTriangle, X, Edit, Download } from 'lucide-react';
+import { Layers, PieChart, ShieldAlert, Map as MapIcon, Users, Search, Bell, TrendingUp, Clock, TrafficCone, Radio, CheckCircle, Crosshair, Plus, Minus, Power, Smartphone, BotMessageSquare, Save, Edit3, MapPin, Grid, ToggleRight, ToggleLeft, AlertTriangle, X, Edit, Download, Sun, Moon, Locate } from 'lucide-react';
 import Map, { Marker, Source, Layer } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { NavCircuitIcon } from './NavCircuitIcon';
 import { POIS } from './data/pois';
 
 const MAPBOX_TOKEN = 'pk.eyJ1IjoiZmFvbnNvNTYiLCJhIjoiY21tbnBpeGdyMDZkcTJycjh3eXF3MXQzcyJ9.AiCAGvSpelj_bbZzyOQ2Kw';
+
+const MAPBOX_STYLES = {
+  normal_dia:    'mapbox://styles/mapbox/streets-v12',
+  normal_noche:  'mapbox://styles/mapbox/dark-v11',
+  satellite_dia:   'mapbox://styles/mapbox/satellite-streets-v12',
+  satellite_noche: 'mapbox://styles/mapbox/satellite-streets-v12',
+};
 
 export default function AdminPanel({ onLogout }) {
   const [activeTab, setActiveTab] = useState('overview');
@@ -125,6 +132,13 @@ export default function AdminPanel({ onLogout }) {
      return saves ? JSON.parse(saves) : [];
   });
   
+  // Map Settings states (Synced with user app)
+  const [mapType, setMapType] = useState('normal'); // 'normal' | 'satellite'
+  const [mapBrightness, setMapBrightness] = useState('noche'); // 'dia' | 'noche'
+  const [map3D, setMap3D] = useState(true);
+  const [showSettings, setShowSettings] = useState(false);
+  
+  const mapRef = React.useRef(null);
   const poiRefs = React.useRef({});
   
   const saveLayout = () => {
@@ -604,12 +618,75 @@ export default function AdminPanel({ onLogout }) {
 
               {/* Map Container */}
               <div className={`flex-1 relative transition-all duration-300 ${editModeActive ? 'mr-96' : ''}`}>
-                  <Map 
+                  <Map ref={mapRef}
                      initialViewState={{ longitude: 2.2611, latitude: 41.5700, zoom: 14.5, pitch: 45, bearing: -20 }}
-                     mapStyle="mapbox://styles/mapbox/dark-v11"
+                     mapStyle={MAPBOX_STYLES[`${mapType}_${mapBrightness}`] || MAPBOX_STYLES.normal_noche}
                      mapboxAccessToken={MAPBOX_TOKEN}
                      style={{ width: '100%', height: '100%' }}
                   >
+                     {/* LEFT CONTROLS (Synced with user app) */}
+                     <div className="absolute left-3 bottom-6 z-20 flex flex-col gap-2 transition-all">
+                        <button onClick={() => setShowSettings(s => !s)} className="w-10 h-10 bg-[#121524]/90 backdrop-blur-md rounded-xl border border-white/10 flex items-center justify-center shadow-lg active:scale-95 transition-transform">
+                           <Layers size={18} className="text-white" strokeWidth={1.5} />
+                        </button>
+                        <button onClick={() => mapRef.current?.zoomIn({ duration: 300 })} className="w-10 h-10 bg-[#121524]/90 backdrop-blur-md rounded-t-xl border border-white/10 flex items-center justify-center shadow active:scale-95 transition-transform">
+                           <Plus size={18} className="text-white" strokeWidth={2} />
+                        </button>
+                        <button onClick={() => mapRef.current?.zoomOut({ duration: 300 })} className="w-10 h-10 bg-[#121524]/90 backdrop-blur-md rounded-b-xl border-x border-b border-white/10 flex items-center justify-center shadow active:scale-95 transition-transform -mt-1">
+                           <Minus size={18} className="text-white" strokeWidth={2} />
+                        </button>
+                     </div>
+
+                     {/* MAP SETTINGS PANEL (Synced with user app) */}
+                     {showSettings && (
+                        <div className="absolute left-3 bottom-[160px] z-30 w-56 bg-[#121524]/95 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl p-4 animate-in slide-in-from-bottom-4">
+                           <div className="flex items-center justify-between mb-3">
+                              <h4 className="text-white font-bold text-[13px]">Ajustes de mapa</h4>
+                              <button onClick={() => setShowSettings(false)} className="text-white/40 hover:text-white"><X size={14} /></button>
+                           </div>
+
+                           {/* Map type */}
+                           <div className="mb-3">
+                              <p className="text-white/40 text-[10px] uppercase tracking-wider font-bold mb-1.5">Tipo de mapa</p>
+                              <div className="flex gap-1.5">
+                                 {[{ k: 'normal', l: 'Normal' }, { k: 'satellite', l: 'Satélite' }].map(o => (
+                                 <button key={o.k} onClick={() => setMapType(o.k)}
+                                    className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold transition-all ${mapType === o.k ? 'bg-[#e10600] text-white' : 'bg-white/5 text-white/60 border border-white/10'}`}>{o.l}</button>
+                                 ))}
+                              </div>
+                           </div>
+
+                           {/* 3D toggle */}
+                           <div className="mb-3">
+                              <p className="text-white/40 text-[10px] uppercase tracking-wider font-bold mb-1.5">Detalles 3D</p>
+                              <div className="flex gap-1.5">
+                                 {[{ k: true, l: 'Sí' }, { k: false, l: 'No' }].map(o => (
+                                 <button key={String(o.k)} onClick={() => setMap3D(o.k)}
+                                    className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold transition-all ${map3D === o.k ? 'bg-[#e10600] text-white' : 'bg-white/5 text-white/60 border border-white/10'}`}>{o.l}</button>
+                                 ))}
+                              </div>
+                           </div>
+
+                           {/* Brightness */}
+                           <div>
+                              <p className="text-white/40 text-[10px] uppercase tracking-wider font-bold mb-1.5">Luminosidad</p>
+                              <div className="flex gap-1.5">
+                                 {[{ k: 'dia', l: 'Día', icon: <Sun size={12} /> }, { k: 'noche', l: 'Noche', icon: <Moon size={12} /> }].map(o => (
+                                 <button key={o.k} onClick={() => setMapBrightness(o.k)}
+                                    className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-all ${mapBrightness === o.k ? 'bg-[#e10600] text-white' : 'bg-white/5 text-white/60 border border-white/10'}`}>{o.icon}{o.l}</button>
+                                 ))}
+                              </div>
+                           </div>
+                        </div>
+                     )}
+
+                     {/* RIGHT CONTROLS (Locate only for admin) */}
+                     <div className="absolute right-3 bottom-6 z-20 transition-all">
+                        <button onClick={() => { mapRef.current?.flyTo({ center: [2.2611, 41.5700], zoom: 17, pitch: map3D ? 45 : 0, duration: 800 }); }}
+                           className="w-11 h-11 bg-[#121524]/90 backdrop-blur-md rounded-full border border-white/10 flex items-center justify-center shadow-lg active:scale-95 transition-transform">
+                           <Locate size={18} className="text-[#e10600]" strokeWidth={2} />
+                        </button>
+                     </div>
                      {/* Map Controls: Floating Pill Buttons */}
                      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
                         <button 
