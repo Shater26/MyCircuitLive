@@ -119,10 +119,20 @@ export default function AdminPanel({ onLogout }) {
   };
 
   // Map & POI State
-  const [adminPois, setAdminPois] = useState(() => {
-     const saved = localStorage.getItem('admin_pois_layout');
-     return saved ? JSON.parse(saved) : POIS;
-  });
+  const [adminPois, setAdminPois] = useState([]);
+  
+  useEffect(() => {
+    fetch('/api/pois.php')
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) {
+          setAdminPois(data);
+        } else {
+          setAdminPois(POIS);
+        }
+      })
+      .catch(() => setAdminPois(POIS));
+  }, []);
   const [heatMapActive, setHeatMapActive] = useState(false);
   const [editModeActive, setEditModeActive] = useState(false);
   const [selectedPoiId, setSelectedPoiId] = useState(null);
@@ -142,9 +152,23 @@ export default function AdminPanel({ onLogout }) {
   const poiRefs = React.useRef({});
   
   const saveLayout = () => {
-     localStorage.setItem('admin_pois_layout', JSON.stringify(adminPois));
-     window.dispatchEvent(new Event('storage'));
-     alert('Distribución guardada y sincronizada en vivo.');
+     fetch('/api/pois.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(adminPois)
+     })
+     .then(res => res.json())
+     .then(data => {
+        if (data.success) {
+           alert('Distribución guardada en el servidor y sincronizada globalmente.');
+        } else {
+           alert('Error al guardar: ' + (data.error || 'Error desconocido'));
+        }
+     })
+     .catch(err => {
+        console.error(err);
+        alert('Error de conexión al guardar.');
+     });
   };
 
   const handleImportCSV = () => {

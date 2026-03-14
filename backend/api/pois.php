@@ -30,9 +30,45 @@ switch ($method) {
         break;
 
     case 'POST':
-        // Este endpoint idealmente requeriría auth, pero se protege en la UI del panel
         $data = json_decode(file_get_contents('php://input'), true);
         
+        // Handle bulk save (array of POIs)
+        if (is_array($data) && isset($data[0])) {
+            $pdo->beginTransaction();
+            try {
+                // Clear existing POIs for full replacement
+                $pdo->exec("DELETE FROM pois");
+                
+                $sql = "INSERT INTO pois (id, name, fullName, shortName, cat, lat, lng, emoji, color, time, distance, status)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                $stmt = $pdo->prepare($sql);
+                
+                foreach ($data as $poi) {
+                    $stmt->execute([
+                        $poi['id'],
+                        $poi['name'],
+                        $poi['fullName'] ?? null,
+                        $poi['shortName'] ?? null,
+                        $poi['cat'],
+                        $poi['lat'],
+                        $poi['lng'],
+                        $poi['emoji'] ?? '📍',
+                        $poi['color'] ?? '#e10600',
+                        $poi['time'] ?? 0,
+                        $poi['distance'] ?? 0,
+                        $poi['status'] ?? 'open'
+                    ]);
+                }
+                $pdo->commit();
+                echo json_encode(['success' => true]);
+            } catch (Exception $e) {
+                $pdo->rollBack();
+                http_response_code(500);
+                echo json_encode(['error' => $e->getMessage()]);
+            }
+            break;
+        }
+
         if (!isset($data['id'])) {
             http_response_code(400);
             echo json_encode(['error' => 'Missing ID']);

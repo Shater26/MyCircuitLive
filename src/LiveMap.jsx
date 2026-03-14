@@ -242,23 +242,26 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
   const [activeTab, setActiveTab] = useState('Descripción');
   const [previewInstruction, setPreviewInstruction] = useState(null); // { text, dist } shown during preview
 
-  // Load real POIs from our local injected database or LocalStorage if Admin overrode them.
+  // Load real POIs from server (Global Sync)
   useEffect(() => {
-    const handleStorageChange = () => {
-       const saved = localStorage.getItem('admin_pois_layout');
-       if (saved) {
-         setALL_POIS(JSON.parse(saved));
-       } else {
-         setALL_POIS(POIS);
-       }
+    const fetchPois = () => {
+      fetch('/api/pois.php')
+        .then(res => res.json())
+        .then(data => {
+          if (Array.isArray(data)) {
+            setALL_POIS(data);
+          } else {
+            setALL_POIS(POIS);
+          }
+        })
+        .catch(() => setALL_POIS(POIS));
     };
     
-    // Initial Load
-    handleStorageChange();
-
-    // Listen to changes from AdminPanel in real-time
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    fetchPois();
+    
+    // Refresh every 30 seconds for global "live" updates
+    const interval = setInterval(fetchPois, 30000);
+    return () => clearInterval(interval);
   }, []);
 
   // Map settings
