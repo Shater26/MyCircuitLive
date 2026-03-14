@@ -30,55 +30,9 @@ switch ($method) {
         break;
 
     case 'POST':
-        // Carga el cuerpo JSON enviado desde React
+        // Este endpoint idealmente requeriría auth, pero se protege en la UI del panel
         $data = json_decode(file_get_contents('php://input'), true);
         
-        // Comprobar si es la acción de sincronización masiva
-        if (isset($_GET['action']) && $_GET['action'] === 'bulk_sync') {
-            if (!is_array($data)) {
-                http_response_code(400);
-                echo json_encode(['error' => 'Expected JSON array for bulk sync']);
-                break;
-            }
-            
-            try {
-                $pdo->beginTransaction();
-                // 1. Vaciar tabla actual
-                $pdo->exec("DELETE FROM pois");
-                
-                // 2. Insertar todos los nuevos
-                $sql = "INSERT INTO pois (id, name, fullName, shortName, cat, lat, lng, emoji, color, time, distance, status)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-                $stmt = $pdo->prepare($sql);
-                
-                foreach ($data as $poi) {
-                    $stmt->execute([
-                        $poi['id'],
-                        $poi['name'],
-                        $poi['fullName'] ?? null,
-                        $poi['shortName'] ?? null,
-                        $poi['cat'],
-                        $poi['lat'],
-                        $poi['lng'],
-                        $poi['emoji'] ?? null,
-                        $poi['color'] ?? '#6b7280',
-                        $poi['time'] ?? 0,
-                        $poi['distance'] ?? 0,
-                        $poi['status'] ?? 'open'
-                    ]);
-                }
-                
-                $pdo->commit();
-                echo json_encode(['success' => true, 'count' => count($data)]);
-            } catch (Exception $e) {
-                $pdo->rollBack();
-                http_response_code(500);
-                echo json_encode(['error' => 'Bulk sync failed', 'details' => $e->getMessage()]);
-            }
-            break;
-        }
-
-        // Endpoint original (POST individual)
         if (!isset($data['id'])) {
             http_response_code(400);
             echo json_encode(['error' => 'Missing ID']);

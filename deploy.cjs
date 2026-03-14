@@ -35,8 +35,6 @@ async function deployFullApp() {
         await client.uploadFromDir(path.join(__dirname, "backend", "api"), "api");
         console.log("   ➤ Subiendo setup.php...");
         await client.uploadFrom(path.join(__dirname, "backend", "setup.php"), "setup.php");
-        console.log("   ➤ Subiendo migrate_v2.php...");
-        await client.uploadFrom(path.join(__dirname, "backend", "migrate_v2.php"), "migrate_v2.php");
         
         console.log("   ➤ Eliminando panel admin antiguo (/admin) del servidor (ahora integrado en React)...");
         try {

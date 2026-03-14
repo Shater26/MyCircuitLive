@@ -51,24 +51,5 @@ $sqlSos = "CREATE TABLE IF NOT EXISTS sos_alerts (
 $pdo->exec($sqlSos);
 echo "Tabla 'sos_alerts' comprobada/creada.<br>";
 
-// 4. Tabla de Prefabs
-$sqlPrefabs = "CREATE TABLE IF NOT EXISTS prefabs (
-    id VARCHAR(50) PRIMARY KEY,
-    name VARCHAR(150) NOT NULL,
-    data LONGTEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)";
-$pdo->exec($sqlPrefabs);
-echo "Tabla 'prefabs' comprobada/creada.<br>";
-
-// 5. Tabla de Paths (Viales)
-$sqlPaths = "CREATE TABLE IF NOT EXISTS paths (
-    id VARCHAR(50) PRIMARY KEY,
-    geojson LONGTEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)";
-$pdo->exec($sqlPaths);
-echo "Tabla 'paths' comprobada/creada.<br>";
-
 echo "<h3>Setup Completado con éxito!</h3>";
 ?>

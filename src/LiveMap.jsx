@@ -143,119 +143,33 @@ function PoiIcon({ poi, size = 14 }) {
   return <span style={{ fontSize: size - 2 }}>{poi.emoji}</span>;
 }
 
-// Dijkstra Graph Router for internal paths
-function calculateInternalRoute(origin, dest, pathsFeatureCollection) {
-  if (!pathsFeatureCollection || !pathsFeatureCollection.features.length) {
-     return null; // No custom paths available
-  }
-
-  // 1. Extract all nodes and edges from LineStrings
-  const nodes = [];
-  const edges = [];
-  
-  const getDistance = (p1, p2) => {
-    // Haversine formula for distance in meters
-    const R = 6371e3;
-    const φ1 = p1[1] * Math.PI/180;
-    const φ2 = p2[1] * Math.PI/180;
-    const Δφ = (p2[1]-p1[1]) * Math.PI/180;
-    const Δλ = (p2[0]-p1[0]) * Math.PI/180;
-    const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ/2) * Math.sin(Δλ/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    return R * c;
-  };
-
-  const findOrAddNode = (coord) => {
-     let idx = nodes.findIndex(n => Math.abs(n[0] - coord[0]) < 0.00005 && Math.abs(n[1] - coord[1]) < 0.00005);
-     if (idx === -1) {
-        nodes.push(coord);
-        idx = nodes.length - 1;
-     }
-     return idx;
-  };
-
-  pathsFeatureCollection.features.forEach(f => {
-     if (f.geometry.type === 'LineString') {
-        const coords = f.geometry.coordinates;
-        for (let i = 0; i < coords.length - 1; i++) {
-           const u = findOrAddNode(coords[i]);
-           const v = findOrAddNode(coords[i+1]);
-           const dist = getDistance(nodes[u], nodes[v]);
-           edges.push({ u, v, w: dist });
-           edges.push({ u: v, v: u, w: dist }); // undirected
-        }
-     }
-  });
-
-  if (nodes.length === 0) return null;
-
-  // 2. Find nearest graph nodes to origin and dest
-  let startNode = 0, endNode = 0;
-  let minDistStart = Infinity, minDistEnd = Infinity;
-  
-  nodes.forEach((n, idx) => {
-     const dStart = getDistance([origin.lng, origin.lat], n);
-     const dEnd = getDistance([dest.lng, dest.lat], n);
-     if (dStart < minDistStart) { minDistStart = dStart; startNode = idx; }
-     if (dEnd < minDistEnd) { minDistEnd = dEnd; endNode = idx; }
-  });
-
-  // 3. Dijkstra
-  const distances = Array(nodes.length).fill(Infinity);
-  const previous = Array(nodes.length).fill(null);
-  const unvisited = new Set(nodes.map((_, i) => i));
-  
-  distances[startNode] = 0;
-
-  while (unvisited.size > 0) {
-     let current = null;
-     let minD = Infinity;
-     for (let node of unvisited) {
-        if (distances[node] < minD) {
-           minD = distances[node];
-           current = node;
-        }
-     }
-     
-     if (current === null || current === endNode) break;
-     unvisited.delete(current);
-
-     const neighbors = edges.filter(e => e.u === current);
-     for (let edge of neighbors) {
-        if (!unvisited.has(edge.v)) continue;
-        const alt = distances[current] + edge.w;
-        if (alt < distances[edge.v]) {
-           distances[edge.v] = alt;
-           previous[edge.v] = current;
-        }
-     }
-  }
-
-  // 4. Reconstruct path
-  if (previous[endNode] === null && startNode !== endNode) return null; // No route
-
-  const pathCoords = [];
-  let curr = endNode;
-  while (curr !== null) {
-     pathCoords.unshift(nodes[curr]);
-     curr = previous[curr];
-  }
-
-  // Prepend actual origin, append actual dest
-  const fullCoords = [
-     [origin.lng, origin.lat],
-     ...pathCoords,
-     [dest.lng, dest.lat]
-  ];
-
-  const totalDist = distances[endNode] + minDistStart + minDistEnd;
-
-  return {
+// OSRM walking route fetcher
+async function fetchOSRMRoute(origin, dest) {
+  const url = `https://router.project-osrm.org/route/v1/foot/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.code !== 'Ok' || !data.routes.length) return null;
+    const route = data.routes[0];
+    const leg = route.legs[0];
+    // Prepend exact origin and append exact destination so the red line
+    // anchors visually to the "Tu" marker / POI marker, regardless of OSRM road snapping.
+    const snappedCoords = route.geometry.coordinates;
+    const fullCoords = [[origin.lng, origin.lat], ...snappedCoords, [dest.lng, dest.lat]];
+    return {
       geojson: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: fullCoords }, properties: {} }] },
-      duration: Math.round(totalDist / 80), // approx 80 meters per minute walking (~4.8 km/h)
-      distance: Math.round(totalDist),
-      steps: [{ instruction: 'Sigue la ruta marcada en el mapa', distance: Math.round(totalDist), duration: Math.round(totalDist / 80) }]
-  };
+      duration: Math.round(route.duration / 60),
+      distance: Math.round(route.distance),
+      steps: leg.steps.map(s => ({
+        instruction: translateManeuver(s.maneuver, s.name),
+        distance: Math.round(s.distance),
+        duration: Math.round(s.duration / 60),
+      })).filter(s => s.distance > 5),
+    };
+  } catch (e) {
+    console.error('OSRM fetch error:', e);
+    return null;
+  }
 }
 
 // Translate OSRM maneuver to Spanish instruction
@@ -327,44 +241,25 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
   const [ALL_POIS, setALL_POIS] = useState([]);
   const [activeTab, setActiveTab] = useState('Descripción');
   const [previewInstruction, setPreviewInstruction] = useState(null); // { text, dist } shown during preview
-  const [walkablePaths, setWalkablePaths] = useState({ type: 'FeatureCollection', features: [] });
 
-  // Load real POIs from our local injected database or API
-  const loadPois = useCallback(() => {
-     fetch('/api/pois.php')
-      .then(res => res.json())
-      .then(data => {
-         if (!data.error && Array.isArray(data)) {
-            setALL_POIS(data.length > 0 ? data : POIS);
-         }
-      })
-      .catch(err => {
-         console.error('Failed to load POIs from API, falling back to static:', err);
-         setALL_POIS(POIS);
-      });
-  }, []);
-
-  // Load walkable paths for internal routing
-  const loadPaths = useCallback(() => {
-     fetch('/api/paths.php')
-      .then(res => res.json())
-      .then(data => {
-         if (data && data.type === 'FeatureCollection') {
-            setWalkablePaths(data);
-         }
-      })
-      .catch(err => console.error('Failed to load walkable paths:', err));
-  }, []);
-
+  // Load real POIs from our local injected database or LocalStorage if Admin overrode them.
   useEffect(() => {
+    const handleStorageChange = () => {
+       const saved = localStorage.getItem('admin_pois_layout');
+       if (saved) {
+         setALL_POIS(JSON.parse(saved));
+       } else {
+         setALL_POIS(POIS);
+       }
+    };
+    
     // Initial Load
-    loadPois();
-    loadPaths();
+    handleStorageChange();
 
-    // Listen to changes from AdminPanel directly if on same browser, otherwise relies on reload
-    window.addEventListener('storage', loadPois);
-    return () => window.removeEventListener('storage', loadPois);
-  }, [loadPois, loadPaths]);
+    // Listen to changes from AdminPanel in real-time
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
 
   // Map settings
   const [mapType, setMapType] = useState('normal'); // 'normal' | 'satellite'
@@ -499,25 +394,12 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
     return () => { window.removeEventListener('mousemove', hm); window.removeEventListener('mouseup', hu); };
   }, [isDragging, onDragMove, onDragEnd]);
 
-  // Start navigation: calculate internal custom route
+  // Start navigation: fetch real OSRM route
   const startNavigation = useCallback(async (poi) => {
     setRouteLoading(true);
     setSheetPhase('navigate');
     setSheetHeight(SNAP_NAV);
-    
-    // Fall back to old routing behaviour if there are no walkable paths defined by admin yet
-    let data;
-    if (walkablePaths.features.length > 0) {
-       data = calculateInternalRoute(USER_LOCATION, poi, walkablePaths);
-    } else {
-       data = {
-          geojson: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [[USER_LOCATION.lng, USER_LOCATION.lat], [poi.lng, poi.lat]] }, properties: {} }] },
-          duration: 5,
-          distance: 400,
-          steps: [{ instruction: 'Sigue la línea recta hasta el destino (rutas no disponibles)', distance: 400, duration: 5 }]
-       };
-    }
-    
+    const data = await fetchOSRMRoute(USER_LOCATION, poi);
     if (data) {
       setRouteData(data);
       // Fit map to show the entire route
@@ -535,13 +417,9 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
       }
       // Auto-collapse sheet so user can see the route
       setTimeout(() => { setSheetHeight(SNAP_PEEK); }, 300);
-    } else {
-      alert("No se ha podido calcular una ruta (quizás el destino está muy lejos de los viales).");
-      setSheetPhase('full');
-      setSheetHeight(SNAP_FULL);
     }
     setRouteLoading(false);
-  }, [SNAP_NAV, SNAP_PEEK, SNAP_FULL, walkablePaths]);
+  }, [SNAP_NAV, SNAP_PEEK]);
 
   const stopPreview = useCallback(() => {
     setIsPreviewing(false);
