@@ -27,7 +27,7 @@ export const POIS = [
 
     { id: 'fanzone', name: 'Fanzone', fullName: 'Merchandising · Menjar · Exposicions', cat: 'servei', lat: 41.5695, lng: 2.2570, emoji: '🎪', color: '#e10600', time: 4, distance: 200, status: 'open' },
     { id: 'official_store', name: 'Official Store', fullName: 'Tienda oficial del Circuit · Merchandising F1 y Circuit', cat: 'store', lat: 41.5700, lng: 2.2611, emoji: '🛍️', color: '#7c3aed', time: 2, distance: 80, status: 'open' },
-    { id: 'paddock', name: 'Paddock Club', fullName: 'Hospitality VIP · Sobre els garatges', cat: 'visita', lat: 41.5702, lng: 2.2600, emoji: '🏛️', color: '#d4af37', time: 1, distance: 50, status: 'open' },
+    { id: 'paddock', name: 'Paddock Club', fullName: 'Hospitality VIP · Sobre els garatges', cat: 'experiència', lat: 41.5702, lng: 2.2600, emoji: '🏛️', color: '#d4af37', time: 1, distance: 50, status: 'open' },
     { id: 'wc_ext_1', name: 'Aseo 1', fullName: 'Moreneta', cat: 'servei', lat: 41.5710, lng: 2.2619, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
     { id: 'wc_ext_2', name: 'Aseo 2', fullName: 'Lavabos paddock Torre E', cat: 'servei', lat: 41.5700, lng: 2.2599, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
     { id: 'wc_ext_3', name: 'Aseo 3', fullName: 'Lavabos paddock Torre D', cat: 'servei', lat: 41.5700, lng: 2.2597, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
@@ -36,7 +36,6 @@ export const POIS = [
     { id: 'wc_ext_6', name: 'Aseo 6', fullName: 'Lavabos paddock Torre A', cat: 'servei', lat: 41.5700, lng: 2.2591, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
     { id: 'wc_ext_7', name: 'Aseo 7', fullName: 'Torre control', cat: 'servei', lat: 41.5695, lng: 2.2600, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
     { id: 'wc_ext_8', name: 'Aseo 8', fullName: 'Pisos box', cat: 'servei', lat: 41.5698, lng: 2.2595, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
-    { id: 'wc_ext_9', name: 'Aseo 9', fullName: 'Centre mèdic', cat: 'servei', lat: 41.5698, lng: 2.2575, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
     { id: 'wc_ext_10', name: 'Aseo 10', fullName: 'Serveis centrals paddock', cat: 'servei', lat: 41.5692, lng: 2.2605, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
     { id: 'wc_ext_11', name: 'Aseo 11', fullName: 'Zona Bosc', cat: 'servei', lat: 41.5732, lng: 2.2610, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },
     { id: 'wc_ext_12', name: 'Aseo 12', fullName: 'Tribuna principal (Extremo Sud)', cat: 'servei', lat: 41.5699, lng: 2.2582, emoji: '🚻', color: '#6b7280', time: 5, distance: 200, status: 'open' },

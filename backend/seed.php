@@ -27,7 +27,7 @@ $pois = [
 
     // Serveis
     ['fanzone', 'Fanzone', 'Merchandising · Menjar · Exposicions', 'servei', 41.5695, 2.2570, '🎪', '#e10600', 4, 200],
-    ['paddock', 'Paddock Club', 'Hospitality VIP · Sobre els garatges', 'visita', 41.5702, 2.2600, '🏛️', '#d4af37', 1, 50],
+    ['paddock', 'Paddock Club', 'Hospitality VIP · Sobre els garatges', 'experiència', 41.5702, 2.2600, '🏛️', '#d4af37', 1, 50],
     ['wc_1', 'WC Tribuna Principal', 'Banys adaptats disponibles', 'servei', 41.5699, 2.2582, '🚻', '#6b7280', 3, 130],
     ['wc_2', 'WC Zona Nord', 'Banys · Porta 1', 'servei', 41.5715, 2.2570, '🚻', '#6b7280', 5, 250],
     ['wc_3', 'WC Zona Sud', 'Banys · Tribuna L', 'servei', 41.5676, 2.2630, '🚻', '#6b7280', 6, 320],
