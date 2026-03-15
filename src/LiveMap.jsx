@@ -835,7 +835,7 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
               {CATEGORIES.map(c => (
                 <button key={c.key}
                   onClick={() => setActiveFilter(prev => prev === c.key ? null : c.key)}
-                  className={`flex items-center gap-2.5 text-[12px] font-semibold pl-4 pr-6 py-2 rounded-full whitespace-nowrap shadow active:scale-95 transition-all ${
+                  className={`flex items-center justify-center gap-2.5 text-[12px] font-semibold px-4 py-2 rounded-xl whitespace-nowrap shadow active:scale-95 transition-all ${
                     activeFilter === c.key
                       ? 'bg-[#e10600] text-white border border-[#e10600]'
                       : 'bg-[#121524]/90 backdrop-blur-md text-white border border-white/10'
