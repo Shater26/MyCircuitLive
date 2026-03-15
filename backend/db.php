@@ -11,8 +11,9 @@ try {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     // Modo fetch por defecto a arreglo asociativo
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-} catch (PDOException $e) {
+} catch (\Throwable $e) {
     // Para producción quizás no mostrar el mensaje exacto, pero por ahora útil para debug
+    http_response_code(500);
     die(json_encode(['error' => 'Database connection failed: ' . $e->getMessage()]));
 }
 ?>

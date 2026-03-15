@@ -1,0 +1,23 @@
+{
+  "name": "Circuit Live App",
+  "short_name": "Circuit",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#131620",
+  "theme_color": "#e10600",
+  "description": "Una experiencia interactiva para vivir el circuito al máximo.",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
