@@ -1100,7 +1100,76 @@ export default function AdminPanel({ onLogout }) {
                </div>
             </div>
           )}
-                      {/* ================= SETTINGS VIEW ================= */}
+          {/* ================= USERS VIEW ================= */}
+          {activeTab === 'users' && (
+            <div className="animate-in fade-in h-full">
+               <div className="flex justify-between items-center mb-6">
+                  <div>
+                     <h2 className="text-white font-black text-2xl mb-1">Administración de Usuarios</h2>
+                     <p className="text-[#a1a5b7] text-sm">Gestione los accesos y roles del panel administrativo</p>
+                  </div>
+                  <button 
+                    onClick={() => {
+                        setEditingUserId(null);
+                        setNewUser({ name: '', lastname: '', username: '', role: 'visualizador', password: '' });
+                        setIsUserModalOpen(true);
+                    }}
+                    className="bg-[#e10600] hover:bg-red-600 text-white font-bold py-2.5 px-6 rounded-lg shadow-lg flex items-center gap-2 transition"
+                  >
+                     <Plus size={18} /> Nuevo Usuario
+                  </button>
+               </div>
+
+               <div className="bg-[#1e1e2d] border border-[#323248] rounded-xl overflow-hidden shadow-xl">
+                  <table className="w-full text-left">
+                     <thead>
+                        <tr className="bg-[#131620] border-b border-[#323248]">
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-500 uppercase tracking-widest">Usuario</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-500 uppercase tracking-widest">Email</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-500 uppercase tracking-widest">Role</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-500 uppercase tracking-widest">Estado</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-500 uppercase tracking-widest text-right">Acciones</th>
+                        </tr>
+                     </thead>
+                     <tbody className="divide-y divide-[#323248]">
+                        {users.map(user => (
+                           <tr key={user.id} className="hover:bg-[#2b2b40]/30 transition">
+                              <td className="px-6 py-4">
+                                 <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-full bg-[#2b2b40] flex items-center justify-center text-white font-bold text-xs uppercase">
+                                       {user.name.charAt(0)}
+                                    </div>
+                                    <span className="text-white font-bold text-sm tracking-wide">{user.name}</span>
+                                 </div>
+                              </td>
+                              <td className="px-6 py-4 text-xs font-medium text-[#a1a5b7]">{user.email}</td>
+                              <td className="px-6 py-4">
+                                 <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest ${
+                                    user.role === 'master' ? 'bg-purple-500/10 text-purple-400 border border-purple-500/30' :
+                                    user.role === 'admin' ? 'bg-red-500/10 text-red-500 border border-red-500/30' :
+                                    'bg-blue-500/10 text-blue-400 border border-blue-500/30'
+                                 }`}>
+                                    {user.role}
+                                 </span>
+                              </td>
+                              <td className="px-6 py-4">
+                                 <span className="flex items-center gap-2 text-[10px] font-bold text-green-500">
+                                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full"></span> Activo
+                                 </span>
+                              </td>
+                              <td className="px-6 py-4 text-right space-x-3">
+                                 <button onClick={() => openEditModal(user)} className="text-[#a1a5b7] hover:text-white transition"><Edit size={16}/></button>
+                                 <button onClick={() => handleDeleteUser(user.id)} className="text-[#a1a5b7] hover:text-[#e10600] transition"><X size={16}/></button>
+                              </td>
+                           </tr>
+                        ))}
+                     </tbody>
+                  </table>
+               </div>
+            </div>
+          )}
+
+          {/* ================= SETTINGS VIEW ================= */}
           {activeTab === 'settings' && (
             <div className="animate-in fade-in h-full bg-[#1e1e2d] border border-[#323248] rounded-xl p-8 overflow-y-auto">
               <div className="max-w-4xl mx-auto">
@@ -1132,7 +1201,7 @@ export default function AdminPanel({ onLogout }) {
                                key={opt.k}
                                onClick={() => updateConfig({...eventConfig, dayType: opt.k})}
                                className={`w-full text-left px-4 py-3 rounded-xl border font-bold text-xs transition-all ${
-                                 eventConfig.dayType === opt.k 
+                                 eventConfig && eventConfig.dayType === opt.k 
                                    ? 'bg-[#e10600] border-[#e10600] text-white shadow-lg shadow-red-900/20' 
                                    : 'bg-[#1e1e2d] border-[#323248] text-[#a1a5b7] hover:border-white/20'
                                }`}
@@ -1163,7 +1232,7 @@ export default function AdminPanel({ onLogout }) {
                         <Edit3 size={18} className="text-blue-500" /> Gestión de Eventos
                       </div>
 
-                      {eventConfig.activeEvent ? (
+                      {eventConfig && eventConfig.activeEvent ? (
                         <div className="space-y-6">
                            <div className="bg-blue-600/10 border border-blue-500/30 rounded-xl p-5 relative">
                               <div className="flex justify-between items-start mb-4">
@@ -1260,8 +1329,3 @@ export default function AdminPanel({ onLogout }) {
     </div>
   );
 }
-
-
-
-
-
