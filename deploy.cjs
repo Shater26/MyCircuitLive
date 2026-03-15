@@ -41,11 +41,20 @@ async function deployFullApp() {
         // 3. Subir Backend y Frontend (Despliegue limpio)
         console.log("📁 3/3 Sincronizando archivos al servidor...");
         
-        console.log("   ➤ Limpiando carpeta htdocs antigua para evitar conflictos...");
+        console.log("   ➤ Limpiando carpeta htdocs antigua (preservando api/ y .htaccess)...");
         try {
-            await client.clearWorkingDir();
+            const list = await client.list();
+            for (const item of list) {
+                if (item.name !== 'api' && item.name !== '.htaccess' && item.name !== '.' && item.name !== '..') {
+                    if (item.isDirectory) {
+                        try { await client.removeDir(item.name); } catch(err) { console.log(`     - Fallo al borrar dir ${item.name}`); }
+                    } else {
+                        try { await client.remove(item.name); } catch(err) { console.log(`     - Fallo al borrar archivo ${item.name}`); }
+                    }
+                }
+            }
         } catch(e) {
-            console.log("     (La limpieza falló o la carpeta estaba vacía) ", e.message);
+            console.log("     (La limpieza falló parcialmente o estaba vacía) ", e.message);
         }
 
         console.log("   ➤ Subiendo /api/...");
