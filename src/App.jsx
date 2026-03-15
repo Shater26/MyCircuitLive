@@ -9,6 +9,7 @@ import { NavCircuitIcon } from './NavCircuitIcon';
 import { NavAccountIcon } from './NavAccountIcon';
 import LiveMap from './LiveMap';
 import AdminPanel from './AdminPanel';
+import PWAInstallPrompt from './PWAInstallPrompt';
 
 export default function App() {
   const [isAdminView, setIsAdminView] = useState(window.location.pathname.startsWith('/admin'));
@@ -144,7 +145,7 @@ export default function App() {
   }
   return (
     <div className="min-h-screen bg-[#131620] flex flex-col items-center font-sans selection:bg-red-500/30">
-      
+      <PWAInstallPrompt />
       {/* Contenedor principal de la aplicación */}
       <div className="w-full h-screen sm:w-[393px] bg-[#131620] overflow-hidden relative flex flex-col">
         
