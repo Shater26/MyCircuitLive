@@ -688,7 +688,9 @@ export default function AdminPanel({ onLogout }) {
                           'state-label', 'country-label',
                         ];
                         layersToHide.forEach(id => {
-                          try { map.setLayoutProperty(id, 'visibility', 'none'); } catch (_) {}
+                          if (map.getLayer(id)) {
+                             try { map.setLayoutProperty(id, 'visibility', 'none'); } catch (_) {}
+                          }
                         });
                       }}
                    >
