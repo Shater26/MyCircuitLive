@@ -50,8 +50,10 @@ async function deployFullApp() {
 
         console.log("   ➤ Subiendo /api/...");
         await client.uploadFromDir(path.join(__dirname, "backend", "api"), "api");
-        console.log("   ➤ Subiendo setup.php...");
+        console.log("   ➤ Subiendo PHP backend files...");
         await client.uploadFrom(path.join(__dirname, "backend", "setup.php"), "setup.php");
+        await client.uploadFrom(path.join(__dirname, "backend", "create_admin.php"), "create_admin.php");
+        await client.uploadFrom(path.join(__dirname, "backend", "db.php"), "db.php");
         
         console.log("   ➤ Subiendo Frontend React (carpeta dist/)...");
         // Sincronizamos para no borrar /api que ya está arriba
