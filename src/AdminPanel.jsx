@@ -275,18 +275,36 @@ export default function AdminPanel({ onLogout }) {
   // SVG icon path resolver
   const resolveIconSrc = (poi) => {
     const overrides = { rodalies: 'rodaliesrenfe', bus_e26: 'sagales', 'experiència': 'experience' };
-    const name = overrides[poi.id] || overrides[poi.cat] || poi.cat;
-    return `/poi-icons/${name}.svg`;
+    const name = overrides[poi?.id] || overrides[poi?.cat] || poi?.cat;
+    return `/poi-icons/${name}.svg?v=1.0.2`;
   };
 
-  const PoiIcon = ({ poi, cat, emoji, size = 18 }) => {
+  const PoiIcon = ({ poi, cat, emoji, size = 16 }) => {
     const [useSvg, setUseSvg] = useState(true);
     const effectiveCat = cat || poi?.cat;
     const src = resolveIconSrc(poi || { cat: effectiveCat });
+    
     if (useSvg && effectiveCat) {
-      return <img src={src} width={size} height={size} alt={effectiveCat} onError={() => setUseSvg(false)} className="object-contain" />;
+      return (
+        <div className="flex-shrink-0 flex items-center justify-center bg-white/5 rounded-lg border border-white/5 overflow-hidden" 
+             style={{ width: size + 8, height: size + 8 }}>
+          <img 
+            src={src} 
+            width={size} 
+            height={size} 
+            alt={effectiveCat} 
+            onError={() => setUseSvg(false)} 
+            className="w-full h-full object-contain p-1" 
+          />
+        </div>
+      );
     }
-    return <span style={{ fontSize: size - 2 }}>{emoji || poi?.emoji || '📍'}</span>;
+    return (
+      <div className="flex-shrink-0 flex items-center justify-center bg-white/5 rounded-lg border border-white/5 overflow-hidden" 
+           style={{ width: size + 8, height: size + 8 }}>
+        <span style={{ fontSize: size - 4 }}>{emoji || poi?.emoji || '📍'}</span>
+      </div>
+    );
   };
 
   const pendingAlerts = [
