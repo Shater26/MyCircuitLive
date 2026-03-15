@@ -53,7 +53,7 @@ async function deployFullApp() {
         // Push commit to Github as well
         console.log("   ➤ Subiendo últimos cambios de código a GitHub...");
         try {
-            execSync('git add . && git commit -m "chore: Local bulk build & deploy update" && git push origin main', { stdio: 'inherit' });
+            execSync('git add . && git commit -m "chore: Local bulk build & deploy update" && git push origin master', { stdio: 'inherit' });
             console.log("✅  GitHub sincronizado correctamente.");
         } catch(e) {
             console.log("⚠️  Aviso: No había cambios nuevos en el código para subir a GitHub o falló el push.");
