@@ -5,6 +5,15 @@ const path = require('path');
 async function deployFullApp() {
     console.log("🛠️  Iniciando proceso de Despliegue Total (Frontend + Backend)...");
     
+    // 0. Verificar rama actual (Solo permitir master)
+    const currentBranch = execSync('git branch --show-current').toString().trim();
+    if (currentBranch !== 'master') {
+        console.error(`\n❌ ERROR: El despliegue automático solo está permitido desde la rama 'master'.`);
+        console.error(`   Estás en la rama '${currentBranch}'.`);
+        console.error(`   Por favor, haz merge de tus cambios a 'master' antes de desplegar.\n`);
+        return;
+    }
+
     // 1. Compilar el Frontend de React
     console.log("📦 1/3 Compilando React para producción (Building)...");
     try {
