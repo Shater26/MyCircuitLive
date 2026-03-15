@@ -133,7 +133,7 @@ function resolveIconSrc(poi) {
   const overrides = { rodalies: 'rodaliesrenfe', bus_e26: 'sagales', 'experiència': 'experience' };
   const name = overrides[poi.id] || overrides[poi.cat] || poi.cat;
   // Cache busting version
-  const v = '1.0.1';
+  const v = '1.0.2';
   return `/poi-icons/${name}.svg?v=${v}`;
 }
 
