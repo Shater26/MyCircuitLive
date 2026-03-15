@@ -2,24 +2,34 @@
   RewriteEngine On
   RewriteBase /
   
-  # SPA Routing: Excluir archivos que existen y /api/
+  # SPA Routing: Excluir index.html
   RewriteRule ^index\.html$ - [L]
+  
+  # Excluir rutas de la API
+  RewriteCond %{REQUEST_URI} !^/api/ [NC]
+  
+  # Excluir explícitamente archivos estáticos web (importante para InfinityFree)
+  RewriteCond %{REQUEST_URI} !\.(json|js|css|png|jpg|jpeg|gif|svg|ico|txt|xml|woff|woff2|ttf|eot)$ [NC]
+  
+  # Excluir archivos y directorios reales que existan físicamente
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteCond %{REQUEST_URI} !^/api/ [NC]
+  
+  # Redirigir el resto del tráfico a index.html
   RewriteRule . /index.html [L]
 </IfModule>
 
-# Forzar Tipos MIME permitidos
+# Forzar Tipos MIME permitidos y correctos para PWA
 <IfModule mod_mime.c>
   AddType application/json .json
+  AddType application/manifest+json .webmanifest
   AddType application/javascript .js
   AddType text/css .css
   AddType image/png .png
   AddType image/svg+xml .svg
 </IfModule>
 
-# Evitar que el navegador o el servidor cacheen el Manifest y el Service Worker
+# Evitar que el navegador o CDN cacheen el Manifest y el Service Worker
 <IfModule mod_headers.c>
   <FilesMatch "(manifest\.json|sw\.js)$">
     Header set Cache-Control "max-age=0, no-cache, no-store, must-revalidate"
