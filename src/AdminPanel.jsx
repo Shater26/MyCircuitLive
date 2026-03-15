@@ -17,8 +17,63 @@ const MAPBOX_STYLES = {
 export default function AdminPanel({ onLogout }) {
   const [activeTab, setActiveTab] = useState('overview');
   
-  // Day Type State
-  const [tipoDia, setTipoDia] = useState('F1_DIA3');
+  // Day Type & Event State
+  const [eventConfig, setEventConfig] = useState({ 
+    dayType: 'NORMAL', 
+    activeEvent: null 
+  });
+  
+  const fetchConfig = () => {
+    fetch('/api/config.php')
+      .then(res => res.json())
+      .then(data => {
+        if (data.dayType) setEventConfig(data);
+      })
+      .catch(console.error);
+  };
+
+  const updateConfig = (newConfig) => {
+    fetch('/api/config.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newConfig)
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) setEventConfig(data.config);
+    });
+  };
+
+  useEffect(() => {
+    fetchConfig();
+    // Auto-refresh every 5 minutes to sync with other admins
+    const interval = setInterval(fetchConfig, 300000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Midnight Transition Logic
+  useEffect(() => {
+    const checkMidnight = () => {
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
+      
+      if (eventConfig.activeEvent && eventConfig.activeEvent.lastUpdated !== todayStr) {
+        let newActiveEvent = { ...eventConfig.activeEvent };
+        newActiveEvent.daysLeft -= 1;
+        newActiveEvent.lastUpdated = todayStr;
+
+        if (newActiveEvent.daysLeft <= 0) {
+          updateConfig({ ...eventConfig, activeEvent: null, dayType: 'NORMAL' });
+        } else {
+          updateConfig({ ...eventConfig, activeEvent: newActiveEvent });
+        }
+      }
+    };
+
+    const timer = setInterval(checkMidnight, 60000); // Check every minute
+    return () => clearInterval(timer);
+  }, [eventConfig]);
+
   const [searchQuery, setSearchQuery] = useState('');
 
   const CATEGORIES = [
@@ -493,8 +548,10 @@ export default function AdminPanel({ onLogout }) {
             </span>
           </div>
 
+
+          
           <div className="hidden xl:flex mx-auto absolute left-1/2 -translate-x-1/2 flex-col items-center">
-             <select value={tipoDia} onChange={e => setTipoDia(e.target.value)} className="bg-[#1e1e2d] border border-[#323248] text-white text-[11px] font-bold tracking-widest uppercase rounded px-4 py-1.5 outline-none focus:border-[#e10600] cursor-pointer appearance-none text-center shadow">
+             <select value={eventConfig.dayType} onChange={e => updateConfig({...eventConfig, dayType: e.target.value})} className="bg-[#1e1e2d] border border-[#323248] text-white text-[11px] font-bold tracking-widest uppercase rounded px-4 py-1.5 outline-none focus:border-[#e10600] cursor-pointer appearance-none text-center shadow">
                <option value="NORMAL">DÍA NORMAL</option>
                <option value="F1_DIA1">F1 | DÍA 1</option>
                <option value="F1_DIA2">F1 | DÍA 2</option>
@@ -613,7 +670,10 @@ export default function AdminPanel({ onLogout }) {
                 </div>
 
                 <div className="lg:col-span-9 bg-[#1e1e2d] border border-[#323248] rounded-xl min-h-[500px] p-5 flex flex-col">
-                  <h3 className="font-bold text-white text-sm tracking-wide">Afluencia de Público - {tipoDia.replace('_', ' ')}</h3>
+                  <h3 className="font-bold text-white text-sm tracking-wide">
+                    Afluencia de Público - {eventConfig.dayType.replace('_', ' ')}
+                    {eventConfig.activeEvent && <span className="text-[#e10600] ml-2">({eventConfig.activeEvent.name})</span>}
+                  </h3>
                   <p className="text-[10px] uppercase font-bold tracking-widest mt-0.5">Integración telemetría en tiempo real</p>
                   
                   <div className="flex-1 relative mt-6 border-b border-[#323248] flex items-end">
@@ -1040,141 +1100,161 @@ export default function AdminPanel({ onLogout }) {
                </div>
             </div>
           )}
-
-          {/* ================= USERS CRUD ================= */}
-          {activeTab === 'users' && (currentUserRole === 'master' || currentUserRole === 'admin') && (
-             <div className="animate-in fade-in h-full bg-[#1e1e2d] border border-[#323248] rounded-xl p-6 lg:min-h-[700px]">
-                <div className="flex justify-between items-center mb-6">
-                   <div>
-                      <h2 className="text-white font-bold text-lg">Administración de Usuarios</h2>
-                      <p className="text-xs text-gray-400 mt-1">Control de accesos y roles (RBAC)</p>
-                   </div>
-                   <button onClick={() => { setEditingUserId(null); setNewUser({ name: '', lastname: '', username: '', role: 'visualizador', password: '' }); setIsUserModalOpen(true); }} className="bg-[#e10600] hover:bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase flex items-center shadow">
-                      <Plus size={16} className="mr-2"/> Nuevo Usuario
-                   </button>
+                      {/* ================= SETTINGS VIEW ================= */}
+          {activeTab === 'settings' && (
+            <div className="animate-in fade-in h-full bg-[#1e1e2d] border border-[#323248] rounded-xl p-8 overflow-y-auto">
+              <div className="max-w-4xl mx-auto">
+                <div className="mb-10">
+                  <h2 className="text-white font-black text-2xl mb-2">Configuración del Sistema</h2>
+                  <p className="text-[#a1a5b7] text-sm font-medium">Gestione el estado operativo y los eventos activos del circuito</p>
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border border-[#323248] bg-[#131620]">
-                   <table className="w-full text-left text-sm text-gray-400">
-                      <thead className="bg-[#2b2b40]/30 text-[10px] uppercase font-bold text-white border-b border-[#323248]">
-                         <tr>
-                            <th className="px-6 py-4">Nombre</th>
-                            <th className="px-6 py-4">Usuario Completo</th>
-                            <th className="px-6 py-4">Rol Asignado</th>
-                            <th className="px-6 py-4">Acciones</th>
-                         </tr>
-                      </thead>
-                      <tbody>
-                         {users.filter(u => u.name.toLowerCase().includes(searchQuery.toLowerCase()) || u.email.toLowerCase().includes(searchQuery.toLowerCase())).map(u => {
-                            const canDelete = currentUserRole === 'master' || (currentUserRole === 'admin' && u.role !== 'master' && u.role !== 'admin');
-                            return (
-                             <tr key={u.id} className="border-b border-[#323248]/50 hover:bg-[#2b2b40]/20">
-                                <td className="px-6 py-4 font-bold text-white">{u.name}</td>
-                                <td className="px-6 py-4 text-xs">{u.email}</td>
-                                <td className="px-6 py-4">
-                                   <span className={`px-2 py-1 rounded text-[10px] uppercase font-bold tracking-wider ${
-                                      u.role === 'master' ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/30' :
-                                      u.role === 'admin' ? 'bg-purple-500/20 text-purple-400' :
-                                      u.role === 'staff' ? 'bg-blue-500/20 text-blue-400' :
-                                      'bg-gray-500/20 text-gray-400'
-                                   }`}>
-                                      {u.role}
-                                   </span>
-                                </td>
-                                <td className="px-6 py-4 flex gap-3">
-                                   {currentUserRole === 'master' && (
-                                       <button className="text-blue-400 hover:text-blue-300 transition" onClick={() => openEditModal(u)}>
-                                          <Edit size={16}/>
-                                       </button>
-                                   )}
-                                   <button className={`transition ${canDelete ? 'text-red-400 hover:text-red-300' : 'text-gray-600 cursor-not-allowed'}`} disabled={!canDelete} onClick={() => handleDeleteUser(u.id)}>
-                                      <Minus size={16}/>
-                                   </button>
-                                </td>
-                             </tr>
-                            );
-                         })}
-                      </tbody>
-                   </table>
-                </div>
-
-                {/* MODAL NUEVO USUARIO */}
-                {isUserModalOpen && (
-                   <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in">
-                      <div className="bg-[#1e1e2d] border border-[#323248] rounded-2xl w-full max-w-md shadow-2xl relative overflow-hidden flex flex-col">
-                         <div className="p-6 border-b border-[#323248] flex justify-between items-center bg-[#131620]">
-                            <h3 className="text-white font-bold text-lg"><Layers className="inline mr-2 text-[#e10600]"/> {editingUserId ? 'Editar Usuario' : 'Crear Usuario'}</h3>
-                            <button onClick={() => setIsUserModalOpen(false)} className="text-gray-400 hover:text-white"><X size={20}/></button>
-                         </div>
-                         
-                         <div className="p-6 overflow-y-auto">
-                            {/* Fake SSO Buttons - Solo en creación, no en edición */}
-                            {!editingUserId && (
-                                <>
-                                   <div className="flex gap-3 mb-6">
-                                      <button type="button" className="flex-1 bg-white hover:bg-gray-100 text-black font-bold py-2.5 rounded-lg text-xs flex items-center justify-center transition border border-gray-300">
-                                         <img src="https://www.svgrepo.com/show/475656/google-color.svg" className="w-4 h-4 mr-2" alt="G" /> Google
-                                      </button>
-                                      <button type="button" className="flex-1 bg-[#2F2F2F] hover:bg-[#3F3F3F] text-white font-bold py-2.5 rounded-lg text-xs flex items-center justify-center transition border border-[#4F4F4F]">
-                                         <img src="https://www.svgrepo.com/show/303108/microsoft-4-logo.svg" className="w-4 h-4 mr-2" alt="M" /> Microsoft
-                                      </button>
-                                   </div>
-
-                                   <div className="flex items-center gap-4 mb-6">
-                                      <div className="h-px bg-[#323248] flex-1"></div>
-                                      <span className="text-xs text-gray-500 font-bold uppercase tracking-widest">Creación Local</span>
-                                      <div className="h-px bg-[#323248] flex-1"></div>
-                                   </div>
-                                </>
-                            )}
-
-                            <form onSubmit={handleCreateUser} className="space-y-4">
-                               <div className="grid grid-cols-2 gap-4">
-                                  <div>
-                                     <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Nombre</label>
-                                     <input required type="text" value={newUser.name} onChange={e => setNewUser({...newUser, name: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600]" placeholder="Fernando"/>
-                                  </div>
-                                  <div>
-                                     <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Apellidos</label>
-                                     <input type="text" value={newUser.lastname} onChange={e => setNewUser({...newUser, lastname: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600]" placeholder="Alonso"/>
-                                  </div>
-                               </div>
-
-                               <div>
-                                  <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Nombre de Usuario (Login)</label>
-                                  <div className="flex bg-[#131620] border border-[#323248] rounded-lg overflow-hidden focus-within:border-[#e10600]">
-                                     <input required type="text" value={newUser.username} onChange={e => setNewUser({...newUser, username: e.target.value.toLowerCase().replace(/\s+/g, '')})} className="w-full bg-transparent px-3 py-2.5 text-sm text-white focus:outline-none border-none" placeholder="user172"/>
-                                     <div className="bg-[#2b2b40] px-3 py-2.5 text-xs text-gray-400 font-medium flex items-center select-none border-l border-[#323248]">
-                                        @mycircuitlive.ct.ws
-                                     </div>
-                                  </div>
-                               </div>
-
-                               <div>
-                                  <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Contraseña Acceso {editingUserId && '(Opcional)'}</label>
-                                  <input required={!editingUserId} type="password" value={newUser.password} onChange={e => setNewUser({...newUser, password: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600]" placeholder={editingUserId ? "Dejar en blanco para mantener actual" : "••••••••"}/>
-                               </div>
-
-                               <div>
-                                  <label className="block text-[10px] text-gray-400 uppercase font-bold mb-1.5">Rol de Operaciones</label>
-                                  <select value={newUser.role} onChange={e => setNewUser({...newUser, role: e.target.value})} className="w-full bg-[#131620] border border-[#323248] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#e10600] cursor-pointer appearance-none">
-                                     <option value="admin">Administrador</option>
-                                     <option value="staff">Staff</option>
-                                     <option value="visualizador">Visualizador</option>
-                                  </select>
-                               </div>
-
-                               <button type="submit" className="w-full bg-[#e10600] hover:bg-red-600 text-white font-bold py-3 mt-4 rounded-lg shadow-[0_4px_16px_rgba(225,6,0,0.3)] transition transform hover:-translate-y-0.5">
-                                  {editingUserId ? 'Guardar Cambios' : 'Crear Cuenta'}
-                               </button>
-                            </form>
-                         </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {/* Left Column: General & Day Type */}
+                  <div className="space-y-8">
+                    <div className="bg-[#131620] border border-[#323248] rounded-2xl p-6 shadow-xl">
+                      <div className="flex items-center gap-3 mb-6 font-bold text-white text-sm uppercase tracking-widest">
+                        <Radio size={18} className="text-[#e10600]" /> Estado del Circuito
                       </div>
-                   </div>
-                )}
-             </div>
-          )}
+                      
+                      <div className="space-y-4">
+                        <label className="block text-[10px] text-gray-500 uppercase font-black tracking-widest mb-1">Tipo de Día (Configuración Global)</label>
+                        <div className="grid grid-cols-1 gap-2">
+                           {[
+                             { k: 'NORMAL', l: 'Día Normal' },
+                             { k: 'F1_DIA1', l: 'F1 | Día 1' },
+                             { k: 'F1_DIA2', l: 'F1 | Día 2' },
+                             { k: 'F1_DIA3', l: 'F1 | Día 3 - Carrera' },
+                             { k: 'MOTOGP', l: 'Moto GP' },
+                             { k: 'ALTRES', l: 'Altres events' }
+                           ].map(opt => (
+                             <button 
+                               key={opt.k}
+                               onClick={() => updateConfig({...eventConfig, dayType: opt.k})}
+                               className={`w-full text-left px-4 py-3 rounded-xl border font-bold text-xs transition-all ${
+                                 eventConfig.dayType === opt.k 
+                                   ? 'bg-[#e10600] border-[#e10600] text-white shadow-lg shadow-red-900/20' 
+                                   : 'bg-[#1e1e2d] border-[#323248] text-[#a1a5b7] hover:border-white/20'
+                               }`}
+                             >
+                               {opt.l}
+                             </button>
+                           ))}
+                        </div>
+                      </div>
+                    </div>
 
+                    <div className="bg-[#131620] border border-[#323248] rounded-2xl p-6">
+                       <div className="flex items-center gap-3 mb-4 font-bold text-white text-[10px] uppercase tracking-widest italic opacity-50">
+                        <TrendingUp size={14} /> Historial de cambios
+                      </div>
+                      <p className="text-[11px] text-[#a1a5b7]">Los cambios realizados en esta pestaña se sincronizan en tiempo real con todos los paneles operativos y la aplicación de consumidores.</p>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Event Management */}
+                  <div className="space-y-8">
+                    <div className="bg-[#131620] border border-[#323248] rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                      <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                         <Grid size={80} />
+                      </div>
+                      
+                      <div className="flex items-center gap-3 mb-6 font-bold text-white text-sm uppercase tracking-widest">
+                        <Edit3 size={18} className="text-blue-500" /> Gestión de Eventos
+                      </div>
+
+                      {eventConfig.activeEvent ? (
+                        <div className="space-y-6">
+                           <div className="bg-blue-600/10 border border-blue-500/30 rounded-xl p-5 relative">
+                              <div className="flex justify-between items-start mb-4">
+                                 <div>
+                                    <span className="text-[9px] font-black text-blue-500 uppercase tracking-[0.2em] mb-1 block">Evento en curso</span>
+                                    <h3 className="text-white font-bold text-xl">{eventConfig.activeEvent.name}</h3>
+                                 </div>
+                                 <div className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest ${
+                                    eventConfig.activeEvent.importance === 'gran' ? 'bg-red-500 text-white' : 
+                                    eventConfig.activeEvent.importance === 'mayor' ? 'bg-orange-500 text-white' : 'bg-blue-500 text-white'
+                                 }`}>
+                                    {eventConfig.activeEvent.importance.replace('gran', 'Gran Evento').replace('mayor', 'Evento Mayor').replace('intermedia', 'Afluencia Intermedia').replace('menor', 'Evento Menor')}
+                                 </div>
+                              </div>
+                              
+                              <div className="flex items-center gap-6 mt-4">
+                                 <div className="flex flex-col">
+                                    <span className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Días restantes</span>
+                                    <span className="text-2xl font-black text-white">{eventConfig.activeEvent.daysLeft} <span className="text-xs font-medium text-gray-500">/ {eventConfig.activeEvent.totalDays}</span></span>
+                                 </div>
+                                 <div className="flex flex-col">
+                                    <span className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Inicio</span>
+                                    <span className="text-xs font-bold text-gray-300">{eventConfig.activeEvent.startDate}</span>
+                                 </div>
+                              </div>
+                           </div>
+
+                           <button 
+                             onClick={() => {
+                                if(confirm('¿Seguro que quieres finalizar el evento actual? El estado pasará a "Sin evento".')) {
+                                   updateConfig({...eventConfig, activeEvent: null, dayType: 'NORMAL'});
+                                }
+                             }}
+                             className="w-full bg-[#1e1e2d] border border-red-500/30 text-red-500 hover:bg-red-500 hover:text-white font-bold py-3 rounded-xl text-xs transition-all uppercase tracking-widest"
+                           >
+                              Finalizar Evento
+                           </button>
+                        </div>
+                      ) : (
+                        <form onSubmit={e => {
+                           e.preventDefault();
+                           const fd = new FormData(e.target);
+                           const activeEvent = {
+                              name: fd.get('name'),
+                              importance: fd.get('importance'),
+                              totalDays: parseInt(fd.get('duration')),
+                              daysLeft: parseInt(fd.get('duration')),
+                              startDate: new Date().toISOString().split('T')[0],
+                              lastUpdated: new Date().toISOString().split('T')[0]
+                           };
+                           updateConfig({...eventConfig, activeEvent, dayType: 'ALTRES'});
+                        }} className="space-y-5">
+                           <div>
+                              <label className="block text-[10px] text-gray-500 uppercase font-black tracking-widest mb-1.5">Nombre del Evento</label>
+                              <input name="name" required type="text" placeholder="Ej: F1 Spanish Grand Prix 2026" className="w-full bg-[#1e1e2d] border border-[#323248] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500" />
+                           </div>
+
+                           <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                 <label className="block text-[10px] text-gray-500 uppercase font-black tracking-widest mb-1.5">Importancia</label>
+                                 <select name="importance" required className="w-full bg-[#1e1e2d] border border-[#323248] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 cursor-pointer appearance-none">
+                                    <option value="menor">Evento Menor</option>
+                                    <option value="intermedia">Afluencia Intermedia</option>
+                                    <option value="mayor">Evento Mayor</option>
+                                    <option value="gran">Gran Evento</option>
+                                 </select>
+                              </div>
+                              <div>
+                                 <label className="block text-[10px] text-gray-500 uppercase font-black tracking-widest mb-1.5">Duración (Días)</label>
+                                 <input name="duration" required type="number" min="1" defaultValue="1" className="w-full bg-[#1e1e2d] border border-[#323248] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500" />
+                              </div>
+                           </div>
+
+                           <div className="pt-4">
+                              <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-xl shadow-lg transition transform hover:-translate-y-0.5 text-xs uppercase tracking-widest">
+                                 Crear Evento y Activar
+                              </button>
+                           </div>
+                           
+                           <div className="flex items-center gap-2 p-3 bg-blue-500/5 rounded-xl border border-blue-500/10">
+                              <Bell size={14} className="text-blue-500" />
+                              <p className="text-[10px] text-gray-500 leading-tight">Al crear un evento, el tipo de día se ajustará automáticamente a "Altres events".</p>
+                           </div>
+                        </form>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </main>
       </div>
     </div>
