@@ -1,5 +1,8 @@
 <?php
 // backend/api/pois.php
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *'); // Habilitar CORS para previsualización local
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');

@@ -1,20 +1,28 @@
 import React, { useState, useEffect } from 'react';
-import { Download, X } from 'lucide-react';
+import { Download, X, Share, PlusSquare } from 'lucide-react';
 
 export default function PWAInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
-    // Escuchar el evento que indica que la PWA se puede instalar
+    // Detectar iOS
+    const ios = /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
+    setIsIOS(ios);
+
+    // Comprobar si ya estamos en modo standalone
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+    // Si es iOS y no está instalada, mostrar el cartel directamente
+    if (ios && !isStandalone) {
+      setIsVisible(true);
+    }
+
+    // Escuchar el evento que indica que la PWA se puede instalar en Android/Chrome Desktop
     const handleBeforeInstallPrompt = (e) => {
-      // Prevenir que el mini-infobar de Chrome aparezca en móviles
       e.preventDefault();
-      // Guardar el evento para poder dispararlo luego
       setDeferredPrompt(e);
-      
-      // Comprobar si ya estamos en modo standalone
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
       if (!isStandalone) {
         setIsVisible(true);
       }
@@ -64,9 +72,16 @@ export default function PWAInstallPrompt() {
           </div>
           <div>
             <h3 className="text-white font-black italic text-[15px] leading-tight mb-1">INSTALAR APP</h3>
-            <p className="text-gray-400 text-[11px] leading-snug">
-              Añade Circuit a tu pantalla de inicio para una experiencia más rápida.
-            </p>
+            {isIOS ? (
+              <div className="text-gray-400 text-[11px] leading-snug flex flex-col gap-1 mt-1">
+                <span className="flex items-center gap-1.5">1. Pulsa <Share size={12} className="inline text-white" /> Compartir.</span>
+                <span className="flex items-center gap-1.5">2. Selecciona <PlusSquare size={12} className="inline text-white" /> Añadir a la pantalla de inicio.</span>
+              </div>
+            ) : (
+              <p className="text-gray-400 text-[11px] leading-snug">
+                Añade Circuit a tu pantalla de inicio para una experiencia más rápida.
+              </p>
+            )}
           </div>
         </div>
         <button onClick={handleDismiss} className="p-1 -mt-1 -mr-1 text-gray-500 hover:text-white transition-colors">
@@ -74,12 +89,14 @@ export default function PWAInstallPrompt() {
         </button>
       </div>
       
-      <button 
-        onClick={handleInstallClick}
-        className="w-full bg-[#e10600] hover:bg-[#cc0000] text-white font-black italic uppercase tracking-wider text-[13px] py-2.5 rounded-lg active:scale-[0.98] transition-all"
-      >
-        INSTALAR AHORA
-      </button>
+      {!isIOS && (
+        <button 
+          onClick={handleInstallClick}
+          className="w-full bg-[#e10600] hover:bg-[#cc0000] text-white font-black italic uppercase tracking-wider text-[13px] py-2.5 rounded-lg active:scale-[0.98] transition-all"
+        >
+          INSTALAR AHORA
+        </button>
+      )}
     </div>
   );
 }
