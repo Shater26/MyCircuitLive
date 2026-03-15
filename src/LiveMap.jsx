@@ -81,7 +81,7 @@ const TURN_LABELS = {
 
 // Category emoji & labels for filter chips
 const CATEGORIES = [
-  { key: 'tribuna', icon: '🏟️', label: 'Tribunas!' },
+  { key: 'tribuna', icon: '🏟️', label: 'Tribunas' },
   { key: 'menjar', icon: '🍽️', label: 'Comida' },
   { key: 'visita', icon: '🏛️', label: 'Punts de visita' },
   { key: 'servei', icon: '🚻', label: 'WC' },
