@@ -751,7 +751,6 @@ export default function AdminPanel({ onLogout }) {
               <div className={`flex-1 relative transition-all duration-300 ${editModeActive ? 'mr-96' : ''}`}>
                   <Map ref={mapRef}
                      initialViewState={{ longitude: 2.2611, latitude: 41.5700, zoom: 14.5, pitch: 45, bearing: -20 }}
-                     onMove={evt => setViewport(evt.viewState)}
                      mapStyle={MAPBOX_STYLES[`${mapType}_${mapBrightness}`] || MAPBOX_STYLES.normal_noche}
                      mapboxAccessToken={MAPBOX_TOKEN}
                      style={{ width: '100%', height: '100%' }}
