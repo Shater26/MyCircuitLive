@@ -38,22 +38,20 @@ async function deployFullApp() {
         console.log("✅ Conectado exitosamente.");
         await client.cd("htdocs");
         
-        // 3. Subir Backend
+        // 3. Subir Backend y Frontend (Despliegue limpio)
         console.log("📁 3/3 Sincronizando archivos al servidor...");
+        
+        console.log("   ➤ Limpiando carpeta htdocs antigua para evitar conflictos...");
+        try {
+            await client.clearWorkingDir();
+        } catch(e) {
+            console.log("     (La limpieza falló o la carpeta estaba vacía) ", e.message);
+        }
+
         console.log("   ➤ Subiendo /api/...");
         await client.uploadFromDir(path.join(__dirname, "backend", "api"), "api");
         console.log("   ➤ Subiendo setup.php...");
         await client.uploadFrom(path.join(__dirname, "backend", "setup.php"), "setup.php");
-        
-        console.log("   ➤ Eliminando panel admin antiguo (/admin) del servidor (ahora integrado en React)...");
-        try {
-            await client.remove("admin/index.php");
-            await client.remove("admin/.htaccess");
-            await client.removeDir("admin");
-            console.log("     ✓ Carpeta /admin antigua eliminada.");
-        } catch(e) {
-            console.log("     (La carpeta /admin antigua no existía o ya fue eliminada)");
-        }
         
         console.log("   ➤ Subiendo Frontend React (carpeta dist/)...");
         // Sincronizamos para no borrar /api que ya está arriba
