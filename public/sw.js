@@ -1,4 +1,4 @@
-const CACHE_NAME = 'circuit-pwa-v1';
+const CACHE_NAME = 'circuit-pwa-v2';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -15,15 +15,10 @@ self.addEventListener('install', event => {
   );
 });
 
+// Estrategia Network-First con fallback a Caché
 self.addEventListener('fetch', event => {
   event.respondWith(
-    caches.match(event.request)
-      .then(response => {
-        if (response) {
-          return response;
-        }
-        return fetch(event.request);
-      })
+    fetch(event.request).catch(() => caches.match(event.request))
   );
 });
 
