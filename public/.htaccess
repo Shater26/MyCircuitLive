@@ -1,9 +1,29 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+  
+  # SPA Routing: Excluir archivos que existen y /api/
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteCond %{REQUEST_URI} !^/api/ [NC]
   RewriteRule . /index.html [L]
+</IfModule>
+
+# Forzar Tipos MIME permitidos
+<IfModule mod_mime.c>
+  AddType application/json .json
+  AddType application/javascript .js
+  AddType text/css .css
+  AddType image/png .png
+  AddType image/svg+xml .svg
+</IfModule>
+
+# Evitar que el navegador o el servidor cacheen el Manifest y el Service Worker
+<IfModule mod_headers.c>
+  <FilesMatch "(manifest\.json|sw\.js)$">
+    Header set Cache-Control "max-age=0, no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
 </IfModule>
