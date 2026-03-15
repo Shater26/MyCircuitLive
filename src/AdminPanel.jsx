@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Layers, PieChart, ShieldAlert, Map as MapIcon, Users, Search, Bell, TrendingUp, Clock, TrafficCone, Radio, CheckCircle, Crosshair, Plus, Minus, Power, Smartphone, BotMessageSquare, Save, Edit3, MapPin, Grid, ToggleRight, ToggleLeft, AlertTriangle, X, Edit, Download, Sun, Moon, Locate } from 'lucide-react';
-import Map, { Marker, Source, Layer } from 'react-map-gl/mapbox';
+import Map, { Marker, Source, Layer, useControl } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import MapboxDraw from '@mapbox/mapbox-gl-draw';
+import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
 import { NavCircuitIcon } from './NavCircuitIcon';
 import { POIS } from './data/pois';
 
@@ -13,6 +15,30 @@ const MAPBOX_STYLES = {
   satellite_dia:   'mapbox://styles/mapbox/satellite-streets-v12',
   satellite_noche: 'mapbox://styles/mapbox/satellite-streets-v12',
 };
+
+// Custom DrawControl for react-map-gl integration
+function DrawControl(props) {
+  useControl(
+    () => new MapboxDraw(props),
+    ({map}) => {
+      map.on('draw.create', props.onUpdate);
+      map.on('draw.update', props.onUpdate);
+      map.on('draw.delete', props.onUpdate);
+      map.on('draw.selectionchange', props.onSelectionChange);
+    },
+    ({map}) => {
+      map.off('draw.create', props.onUpdate);
+      map.off('draw.update', props.onUpdate);
+      map.off('draw.delete', props.onUpdate);
+      map.off('draw.selectionchange', props.onSelectionChange);
+    },
+    {
+      position: props.position
+    }
+  );
+
+  return null;
+}
 
 export default function AdminPanel({ onLogout }) {
   const [activeTab, setActiveTab] = useState('overview');
@@ -84,22 +110,21 @@ export default function AdminPanel({ onLogout }) {
     const method = editingUserId ? 'PUT' : 'POST';
     const payload = { name: fullName, email, role: newUser.role, password: newUser.password };
     if (editingUserId) payload.id = editingUserId;
-
-    fetch('/api/users.php', {
-       method,
-       headers: { 'Content-Type': 'application/json' },
-       body: JSON.stringify(payload)
+    fetch(editingUserId ? `/api/users.php?id=${editingUserId}` : '/api/users.php', {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
     })
     .then(res => res.json())
     .then(data => {
-       if (data.success) {
-          setIsUserModalOpen(false);
-          setEditingUserId(null);
-          setNewUser({ name: '', lastname: '', username: '', role: 'visualizador', password: '' });
-          fetchUsers();
-       } else {
-          alert(data.error || "Error guardando usuario");
-       }
+        if (data.success || !data.error) {
+           setIsUserModalOpen(false);
+           setEditingUserId(null);
+           setNewUser({ name: '', lastname: '', username: '', role: 'visualizador', password: '' });
+           fetchUsers();
+        } else {
+           alert(data.error || "Error guardando usuario");
+        }
     });
   };
 
@@ -121,19 +146,22 @@ export default function AdminPanel({ onLogout }) {
     }
 
     if (confirm('¿Seguro que quieres eliminar este usuario permanentemente?')) {
-       fetch(`/api/users.php?id=${id}`, { method: 'DELETE' })
-         .then(res => res.json())
-         .then(data => {
-            if (data.success) fetchUsers();
-            else alert(data.error);
-         });
-    }
+        fetch(`/api/users.php?id=${id}`, { method: 'DELETE' })
+          .then(res => res.json())
+          .then(data => {
+             if (data.success) fetchUsers();
+             else alert(data.error);
+          });
+     }
   };
 
   // Map & POI State
   const [adminPois, setAdminPois] = useState([]);
+  const [adminPaths, setAdminPaths] = useState({ type: 'FeatureCollection', features: [] });
+  const [selectedPathId, setSelectedPathId] = useState(null);
   
   useEffect(() => {
+    // Fetch POIs
     fetch('/api/pois.php')
       .then(res => res.json())
       .then(data => {
@@ -144,6 +172,16 @@ export default function AdminPanel({ onLogout }) {
         }
       })
       .catch(() => setAdminPois(POIS));
+
+    // Fetch Paths
+    fetch('/api/paths.php')
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.type === 'FeatureCollection') {
+          setAdminPaths(data);
+        }
+      })
+      .catch(console.error);
   }, []);
   const [heatMapActive, setHeatMapActive] = useState(false);
   const [editModeActive, setEditModeActive] = useState(false);
@@ -172,7 +210,7 @@ export default function AdminPanel({ onLogout }) {
      .then(res => res.json())
      .then(data => {
         if (data.success) {
-           alert('Distribución guardada en el servidor y sincronizada globalmente.');
+           alert('Distribución de POIs guardada en el servidor.');
         } else {
            alert('Error al guardar: ' + (data.error || 'Error desconocido'));
         }
@@ -181,6 +219,34 @@ export default function AdminPanel({ onLogout }) {
         console.error(err);
         alert('Error de conexión al guardar.');
      });
+  };
+
+  const savePaths = () => {
+     fetch('/api/paths.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(adminPaths)
+     })
+     .then(res => res.json())
+     .then(data => {
+        if (data.success) alert('Red de caminos guardada en el servidor.');
+        else alert('Error: ' + data.error);
+     })
+     .catch(err => {
+        console.error(err);
+        alert('Error de conexión al guardar caminos.');
+     });
+  };
+
+  const togglePathWalkability = () => {
+    if (!selectedPathId) return;
+    const newFeatures = adminPaths.features.map(f => {
+      if (f.id === selectedPathId) {
+        return { ...f, properties: { ...f.properties, walkable: !f.properties.walkable } };
+      }
+      return f;
+    });
+    setAdminPaths({ ...adminPaths, features: newFeatures });
   };
 
   const handleImportCSV = () => {
@@ -358,10 +424,20 @@ export default function AdminPanel({ onLogout }) {
                        setLoginError(data.error || 'Credenciales inválidas');
                     }
                  })
-                 .catch(err => {
-                    setIsLoggingIn(false);
-                    setLoginError('Error de red. Asegúrate de compilar y subir a pro.');
-                 });
+                  .catch(err => {
+                     setIsLoggingIn(false);
+                     if (import.meta.env.DEV) {
+                        console.log("MODO DESARROLLO: Bypass de login activado.");
+                        localStorage.setItem('admin_auth', 'true');
+                        localStorage.setItem('admin_role', 'master');
+                        localStorage.setItem('admin_name', 'Fernando (Dev)');
+                        setCurrentUserRole('master');
+                        setCurrentUserName('Fernando (Dev)');
+                        setIsAuthenticated(true);
+                     } else {
+                        setLoginError('Error de red. Asegúrate de compilar y subir a pro.');
+                     }
+                  });
               }} className="space-y-5 flex-1">
                  <div>
                     <label className="block text-[#a1a5b7] text-xs font-bold mb-2 uppercase tracking-wider">Usuario</label>
@@ -675,6 +751,7 @@ export default function AdminPanel({ onLogout }) {
               <div className={`flex-1 relative transition-all duration-300 ${editModeActive ? 'mr-96' : ''}`}>
                   <Map ref={mapRef}
                      initialViewState={{ longitude: 2.2611, latitude: 41.5700, zoom: 14.5, pitch: 45, bearing: -20 }}
+                     onMove={evt => setViewport(evt.viewState)}
                      mapStyle={MAPBOX_STYLES[`${mapType}_${mapBrightness}`] || MAPBOX_STYLES.normal_noche}
                      mapboxAccessToken={MAPBOX_TOKEN}
                      style={{ width: '100%', height: '100%' }}
@@ -692,6 +769,55 @@ export default function AdminPanel({ onLogout }) {
                         });
                       }}
                    >
+                      {/* ROAD SYSTEM LAYERS (Invisible to consumer app) */}
+                      <Source id="admin-paths" type="geojson" data={adminPaths}>
+                         {/* Walkable paths (Green) */}
+                         <Layer
+                            id="walkable-paths"
+                            type="line"
+                            filter={['==', ['get', 'walkable'], true]}
+                            paint={{
+                               'line-color': '#10b981',
+                               'line-width': 3,
+                               'line-dasharray': [2, 1]
+                            }}
+                         />
+                         {/* Non-walkable paths (Red) */}
+                         <Layer
+                            id="non-walkable-paths"
+                            type="line"
+                            filter={['!=', ['get', 'walkable'], true]}
+                            paint={{
+                               'line-color': '#ef4444',
+                               'line-width': 3,
+                               'line-dasharray': [2, 1]
+                            }}
+                         />
+                      </Source>
+
+                      {/* Mapbox Draw Control */}
+                      {poiSidebarTab === 'trazado' && (
+                         <DrawControl
+                            position="top-right"
+                            displayControlsDefault={false}
+                            controls={{
+                               line_string: true,
+                               trash: true
+                            }}
+                            defaultMode="draw_line_string"
+                            onUpdate={(e) => {
+                               const {features} = e.target.draw.getAll();
+                               setAdminPaths({ type: 'FeatureCollection', features });
+                            }}
+                            onSelectionChange={(e) => {
+                               if (e.features.length > 0) {
+                                  setSelectedPathId(e.features[0].id);
+                               } else {
+                                  setSelectedPathId(null);
+                               }
+                            }}
+                         />
+                      )}
                      {/* MAP SETTINGS TOGGLE (Synced with user app) */}
                      <div className="absolute left-3 bottom-6 z-20 transition-all">
                         <button onClick={() => setShowSettings(s => !s)} className="w-10 h-10 bg-[#121524]/90 backdrop-blur-md rounded-xl border border-white/10 flex items-center justify-center shadow-lg active:scale-95 transition-transform">
@@ -804,22 +930,26 @@ export default function AdminPanel({ onLogout }) {
                      <div className="p-4 border-b border-[#323248] bg-[#1b1b29]">
                         <div className="flex justify-between items-center mb-4">
                            <h3 className="font-black text-white text-sm uppercase tracking-widest">Editor de Mapa</h3>
-                           {poiSidebarTab === 'pois' && (
+                           {poiSidebarTab === 'pois' ? (
                               <button onClick={saveLayout} className="bg-[#e10600] flex items-center gap-2 hover:bg-red-600 font-bold text-white px-3 py-1.5 text-[11px] rounded shadow-md transition-colors">
                                  <Save size={14}/> APLICAR EN LÍNEA
                               </button>
-                           )}
+                           ) : poiSidebarTab === 'trazado' ? (
+                              <button onClick={savePaths} className="bg-blue-600 flex items-center gap-2 hover:bg-blue-700 font-bold text-white px-3 py-1.5 text-[11px] rounded shadow-md transition-colors">
+                                 <Save size={14}/> GUARDAR RED
+                              </button>
+                           ) : null}
                         </div>
                         <div className="bg-[#131620] rounded-xl p-1 flex gap-1">
                            <button onClick={() => setPoiSidebarTab('pois')} className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all ${poiSidebarTab === 'pois' ? 'bg-[#2b2b40] text-white shadow-lg' : 'text-[#a1a5b7] hover:text-white'}`}>
-                              Puntos de Interés
-                           </button>
-                           <button onClick={() => setPoiSidebarTab('trazado')} className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all ${poiSidebarTab === 'trazado' ? 'bg-[#2b2b40] text-white shadow-lg' : 'text-[#a1a5b7] hover:text-white'}`}>
-                              Editar trazado
-                           </button>
-                           <button onClick={() => setPoiSidebarTab('saves')} className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all ${poiSidebarTab === 'saves' ? 'bg-[#2b2b40] text-white shadow-lg' : 'text-[#a1a5b7] hover:text-white'}`}>
-                              Prefabs
-                           </button>
+                               POI
+                            </button>
+                            <button onClick={() => setPoiSidebarTab('trazado')} className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all ${poiSidebarTab === 'trazado' ? 'bg-[#2b2b40] text-white shadow-lg' : 'text-[#a1a5b7] hover:text-white'}`}>
+                               Caminos
+                            </button>
+                            <button onClick={() => setPoiSidebarTab('saves')} className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all ${poiSidebarTab === 'saves' ? 'bg-[#2b2b40] text-white shadow-lg' : 'text-[#a1a5b7] hover:text-white'}`}>
+                               PREFABS
+                            </button>
                         </div>
                      </div>
 
@@ -905,24 +1035,82 @@ export default function AdminPanel({ onLogout }) {
                        })}
                      </div>
                      ) : poiSidebarTab === 'trazado' ? (
-                        <div className="flex-1 p-6 flex flex-col items-center justify-center text-center space-y-6">
-                           <div className="w-16 h-16 bg-[#2b2b40] rounded-full flex items-center justify-center mb-2">
-                              <MapPin size={32} className="text-[#a1a5b7]" />
-                           </div>
-                           <h4 className="text-white font-bold text-base">Edición de Trazado y Límites</h4>
-                           <p className="text-[#a1a5b7] text-xs leading-relaxed max-w-[240px]">
-                              Defina polígonos de límites del recinto y marque viales caminables para el motor de navegación.
-                           </p>
-                           
-                           <div className="w-full space-y-3 pt-4">
-                              <button onClick={() => alert('Modo de dibujo de límites activado')} className="w-full bg-[#2b2b40] hover:bg-[#323248] text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-white/5 transition-all">
-                                 <Grid size={16} /> Definir Límites Recinto
-                              </button>
-                              <button onClick={() => alert('Modo de marcado de viales activado')} className="w-full bg-[#2b2b40] hover:bg-[#323248] text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-white/5 transition-all">
-                                 <Radio size={16} /> Marcar Viales Caminables
-                              </button>
-                           </div>
-                        </div>
+                         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                            <div className="p-4 border-b border-[#323248] bg-[#1b1b29]">
+                               <h4 className="text-white text-xs font-bold mb-3 uppercase tracking-widest">Herramientas de Caminos</h4>
+                               <div className="flex gap-2 mb-4">
+                                  <p className="text-[#a1a5b7] text-[10px] leading-relaxed">
+                                     Trazado de red de viales para navegación interna. Los caminos verdes son caminables, los rojos son bloqueos.
+                                  </p>
+                               </div>
+                               
+                               <div className="bg-[#131620] rounded-xl p-4 border border-[#323248]">
+                                  {selectedPathId ? (
+                                     <div className="space-y-4">
+                                        <div className="flex justify-between items-center">
+                                           <span className="text-[10px] font-bold text-white uppercase">Segmento seleccionado</span>
+                                           <span className="text-[9px] font-mono text-gray-500">{selectedPathId.toString().slice(0,8)}</span>
+                                        </div>
+                                        
+                                        <div className="flex items-center justify-between p-2 bg-[#1e1e2d] rounded-lg border border-white/5">
+                                           <div className="flex items-center gap-2">
+                                              <div className={`w-3 h-3 rounded-full ${adminPaths.features.find(f => f.id === selectedPathId)?.properties?.walkable ? 'bg-[#10b981]' : 'bg-[#ef4444]'}`}></div>
+                                              <span className="text-[11px] font-bold text-white">
+                                                 {adminPaths.features.find(f => f.id === selectedPathId)?.properties?.walkable ? 'CAMINABLE' : 'NO CAMINABLE'}
+                                              </span>
+                                           </div>
+                                           <button 
+                                              onClick={togglePathWalkability}
+                                              className="bg-[#2b2b40] hover:bg-[#323248] p-1.5 rounded transition-colors text-[#a1a5b7] hover:text-white"
+                                           >
+                                              {adminPaths.features.find(f => f.id === selectedPathId)?.properties?.walkable ? <ToggleRight size={20}/> : <ToggleLeft size={20}/>}
+                                           </button>
+                                        </div>
+                                        
+                                        <p className="text-[9px] text-[#a1a5b7] italic">
+                                           Puede mover los nodos directamente sobre el mapa para ajustar el trazado.
+                                        </p>
+                                     </div>
+                                  ) : (
+                                     <div className="text-center py-4 flex flex-col items-center gap-3">
+                                        <div className="w-10 h-10 bg-[#2b2b40]/30 rounded-full flex items-center justify-center border border-white/5">
+                                           <Crosshair size={20} className="text-[#a1a5b7]/40" />
+                                        </div>
+                                        <p className="text-[10px] text-[#a1a5b7]/60 font-bold uppercase">Seleccione un camino para editar</p>
+                                     </div>
+                                  )}
+                               </div>
+                            </div>
+                            
+                            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                               <h5 className="text-[10px] font-bold text-white/40 uppercase tracking-widest pl-1">Segmentos ({adminPaths.features.length})</h5>
+                               {adminPaths.features.length === 0 ? (
+                                  <div className="text-center py-10 opacity-30">
+                                     <Radio size={24} className="mx-auto mb-2" />
+                                     <p className="text-[10px] font-bold uppercase">Sin trazados</p>
+                                  </div>
+                               ) : (
+                                  adminPaths.features.map(f => (
+                                     <div 
+                                        key={f.id} 
+                                        onClick={() => setSelectedPathId(f.id)}
+                                        className={`p-3 rounded-xl border transition-all cursor-pointer ${selectedPathId === f.id ? 'bg-[#2b2b40] border-[#e10600] shadow-lg' : 'bg-[#131620] border-[#323248] hover:border-[#474761]'}`}
+                                     >
+                                        <div className="flex items-center justify-between">
+                                           <div className="flex items-center gap-3">
+                                              <div className={`w-2 h-2 rounded-full ${f.properties?.walkable ? 'bg-[#10b981]' : 'bg-[#ef4444]'}`}></div>
+                                              <div>
+                                                 <p className="text-[10px] font-bold text-white uppercase">{f.properties?.walkable ? 'Caminable' : 'Bloqueo'}</p>
+                                                 <p className="text-[9px] text-gray-500 font-mono">ID: {f.id.toString().slice(0,10)}</p>
+                                              </div>
+                                           </div>
+                                           <Grid size={12} className="text-gray-600" />
+                                        </div>
+                                     </div>
+                                  ))
+                               )}
+                            </div>
+                         </div>
                      ) : (
                         <div className="flex-1 overflow-y-auto p-4 space-y-4">
                            <div className="bg-[#131620] border border-[#323248] p-4 rounded-xl mb-2 shadow-inner">

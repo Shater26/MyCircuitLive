@@ -51,5 +51,14 @@ $sqlSos = "CREATE TABLE IF NOT EXISTS sos_alerts (
 $pdo->exec($sqlSos);
 echo "Tabla 'sos_alerts' comprobada/creada.<br>";
 
+// 4. Tabla de Caminos (GeoJSON)
+$sqlPaths = "CREATE TABLE IF NOT EXISTS map_paths (
+    id INT PRIMARY KEY DEFAULT 1,
+    data LONGTEXT NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+)";
+$pdo->exec($sqlPaths);
+echo "Tabla 'map_paths' comprobada/creada.<br>";
+
 echo "<h3>Setup Completado con éxito!</h3>";
 ?>

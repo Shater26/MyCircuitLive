@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@mapbox/mapbox-gl-draw": "^1.5.1",
+    "@turf/turf": "^7.3.4",
     "lucide-react": "^0.460.0",
     "mapbox-gl": "^3.20.0",
     "maplibre-gl": "^5.19.0",
