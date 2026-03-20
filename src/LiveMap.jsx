@@ -311,7 +311,9 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
     if (activeFilter && poi.cat !== activeFilter) return false;
     if (searchText.trim()) {
       const q = searchText.toLowerCase();
-      return poi.name.toLowerCase().includes(q) || poi.fullName.toLowerCase().includes(q) || poi.cat.toLowerCase().includes(q);
+      return (poi.name?.toLowerCase().includes(q) || false) || 
+             (poi.fullName?.toLowerCase().includes(q) || false) || 
+             (poi.cat?.toLowerCase().includes(q) || false);
     }
     return true;
   }), [ALL_POIS, searchText, activeFilter, mapZoom]);
@@ -320,7 +322,8 @@ const LiveMap = forwardRef(function LiveMap({ onSOS, onChat, onNotImplemented, i
   const parkingPOIs = useMemo(() => ALL_POIS.filter(p => p.cat === 'parking'), [ALL_POIS]);
 
   const searchResults = searchText.trim().length >= 2
-    ? ALL_POIS.filter(p => p.name.toLowerCase().includes(searchText.toLowerCase()) || p.fullName.toLowerCase().includes(searchText.toLowerCase()))
+    ? ALL_POIS.filter(p => (p.name?.toLowerCase().includes(searchText.toLowerCase()) || false) || 
+                           (p.fullName?.toLowerCase().includes(searchText.toLowerCase()) || false))
     : [];
 
   const handleMarkerClick = useCallback((poi) => {
