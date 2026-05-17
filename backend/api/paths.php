@@ -33,7 +33,7 @@ switch ($method) {
         // Validate JSON
         $json = json_decode($data);
         if ($json === null) {
-            http_response_code(400);
+            // http_response_code(400);
             echo json_encode(['error' => 'Invalid JSON']);
             break;
         }
@@ -47,7 +47,7 @@ switch ($method) {
         break;
 
     default:
-        http_response_code(405);
+        // http_response_code(405);
         echo json_encode(['error' => 'Method not allowed']);
         break;
 }

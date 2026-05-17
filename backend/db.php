@@ -13,7 +13,7 @@ try {
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 } catch (\Throwable $e) {
     // Para producción quizás no mostrar el mensaje exacto, pero por ahora útil para debug
-    http_response_code(500);
+    http_response_code(200); // Cambiado a 200 en vez de 500 para evitar que InfinityFree inyecte HTML
     die(json_encode(['error' => 'Database connection failed: ' . $e->getMessage()]));
 }
 ?>

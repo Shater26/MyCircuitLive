@@ -66,14 +66,14 @@ switch ($method) {
                 echo json_encode(['success' => true]);
             } catch (Exception $e) {
                 $pdo->rollBack();
-                http_response_code(500);
+                // http_response_code(500);
                 echo json_encode(['error' => $e->getMessage()]);
             }
             break;
         }
 
         if (!isset($data['id'])) {
-            http_response_code(400);
+            // http_response_code(400);
             echo json_encode(['error' => 'Missing ID']);
             break;
         }
@@ -111,13 +111,13 @@ switch ($method) {
             $stmt->execute([$id]);
             echo json_encode(['success' => true]);
         } else {
-            http_response_code(400);
+            // http_response_code(400);
             echo json_encode(['error' => 'Missing ID in query params']);
         }
         break;
 
     default:
-        http_response_code(405);
+        // http_response_code(405);
         echo json_encode(['error' => 'Method not allowed']);
         break;
 }

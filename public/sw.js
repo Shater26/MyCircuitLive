@@ -1,4 +1,4 @@
-const CACHE_NAME = 'circuit-pwa-v2';
+const CACHE_NAME = 'circuit-pwa-v3';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -15,10 +15,24 @@ self.addEventListener('install', event => {
   );
 });
 
-// Estrategia Network-First con fallback a Caché
+// Network-First with Cache Fallback + Safe Response
 self.addEventListener('fetch', event => {
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetch(event.request).catch(async () => {
+      const cacheResponse = await caches.match(event.request);
+      if (cacheResponse) {
+        return cacheResponse;
+      }
+      
+      // Prevent returning 'undefined' which crashes the ServiceWorker
+      return new Response("Not found or Offline", {
+        status: 503,
+        statusText: "Service Unavailable",
+        headers: new Headers({
+          "Content-Type": "text/plain"
+        })
+      });
+    })
   );
 });
 
